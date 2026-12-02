@@ -1,12 +1,16 @@
 """Configuration loaders with Pydantic validation and contextual ConfigError."""
 
+from __future__ import annotations
+
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 import yaml
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from evacfactory.core.schemas import Style
+
+_M = TypeVar("_M", bound=BaseModel)
 
 
 class ConfigError(Exception):
@@ -30,7 +34,11 @@ class KnobSpec(BaseModel):
     def _validate_range_and_default(self) -> KnobSpec:
         if self.min is not None and self.max is not None and self.min > self.max:
             raise ValueError(f"min ({self.min}) > max ({self.max})")
-        if self.choices is not None and self.default != "sampled" and self.default not in self.choices:
+        if (
+            self.choices is not None
+            and self.default != "sampled"
+            and self.default not in self.choices
+        ):
             raise ValueError(f"default {self.default!r} not in choices {self.choices!r}")
         if (
             self.min is not None
@@ -108,7 +116,7 @@ def _load_yaml(path: str | Path) -> dict[str, Any]:
     return raw
 
 
-def _validate_model(model_cls: type[BaseModel], raw: dict[str, Any], path: str | Path) -> Any:
+def _validate_model(model_cls: type[_M], raw: dict[str, Any], path: str | Path) -> _M:
     try:
         return model_cls.model_validate(raw)
     except ValidationError as exc:

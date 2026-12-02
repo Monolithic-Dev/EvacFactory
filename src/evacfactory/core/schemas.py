@@ -314,12 +314,7 @@ class SceneSpec(SceneSpecBase):
                 start_room_id = sr.id
                 if sr.kind in (RoomKind.LIFT, RoomKind.STAIR) or sr.hazard is not None:
                     violations.append(f"you_are_here marker in ineligible room {sr.id}")
-                if (
-                    sm.x < sr.x0 + 2
-                    or sm.x > sr.x1 - 2
-                    or sm.y < sr.y0 + 2
-                    or sm.y > sr.y1 - 2
-                ):
+                if sm.x < sr.x0 + 2 or sm.x > sr.x1 - 2 or sm.y < sr.y0 + 2 or sm.y > sr.y1 - 2:
                     violations.append(f"you_are_here marker too close to wall in {sr.id}")
 
         # 5. Hazard only on room or lobby, never on start-marker room.
