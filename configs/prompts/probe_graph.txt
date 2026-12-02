@@ -1,0 +1,6 @@
+List the structure of this floor plan as JSON with these keys only:
+"rooms": all room and corridor labels visible;
+"connections": pairs of labels joined by an OPEN door or opening (unordered pairs);
+"blocked": pairs of labels joined by a door marked as blocked;
+"exits": objects {"label": "A", "attached_to": "<room or corridor label>", "blocked": true|false}.
+Return one JSON object and nothing else.
