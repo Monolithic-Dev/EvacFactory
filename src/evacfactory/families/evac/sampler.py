@@ -13,7 +13,6 @@ from evacfactory.core.schemas import (
     GateResult,
     Item,
     OracleResult,
-    Persona,
     SceneSpec,
     Shortcut,
     SkillId,
@@ -77,10 +76,14 @@ class Sampler:
 
         # Cap ANS_NO_EXIT
         cap = self.quotas.no_exit_cap.get(skill_id)
-        if cap is not None and gold_class == ANS_NO_EXIT and total >= 5:
-            if (cls_counts.get(ANS_NO_EXIT, 0) + 1) / (total + 1) > cap:
-                self.skipped[skill_id] += 1
-                return False
+        if (
+            cap is not None
+            and gold_class == ANS_NO_EXIT
+            and total >= 5
+            and (cls_counts.get(ANS_NO_EXIT, 0) + 1) / (total + 1) > cap
+        ):
+            self.skipped[skill_id] += 1
+            return False
 
         # Balance Yes/No for sk01 after warm-up
         if skill_id == SkillId.SK01_REACHABILITY and total >= 6:
@@ -172,7 +175,11 @@ def build_group(
             if not ok:
                 return None, "MARGIN_FAIL"
 
-    ek = working_scene.knobs if isinstance(working_scene.knobs, EvacKnobs) else EvacKnobs(**working_scene.knobs.model_dump())
+    ek = (
+        working_scene.knobs
+        if isinstance(working_scene.knobs, EvacKnobs)
+        else EvacKnobs(**working_scene.knobs.model_dump())
+    )
     route_rooms = gold.answer_aux.get("route_rooms")
     diff = item_difficulty(ek, route_rooms=route_rooms if isinstance(route_rooms, int) else None)
 

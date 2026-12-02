@@ -85,7 +85,9 @@ def generate_items(
                 )
                 continue
 
-        chosen_skills = skills if skills is not None else plan_skills(scene, streams.questions, tier=tier)
+        chosen_skills = (
+            skills if skills is not None else plan_skills(scene, streams.questions, tier=tier)
+        )
         items: list[Item] = []
         rejections: list[Rejection] = []
 

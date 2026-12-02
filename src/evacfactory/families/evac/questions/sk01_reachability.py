@@ -70,7 +70,9 @@ class Sk01Reachability(BaseSkill):
             except nx.NetworkXError:
                 return None
             door_map = {d.id: d for d in edited.doors}
-            cut_doors = [door_map[n] for n in cut if n in door_map and door_map[n].kind != "opening"]
+            cut_doors = [
+                door_map[n] for n in cut if n in door_map and door_map[n].kind != "opening"
+            ]
             if cut_doors and len(cut_doors) <= 3:
                 for d in cut_doors:
                     d.blocked = True
