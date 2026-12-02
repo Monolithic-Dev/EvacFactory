@@ -8,7 +8,7 @@ import numpy as np
 
 def scene_seed(base_seed: int, index: int) -> int:
     """Derive a deterministic 32-bit scene seed from (base_seed, index)."""
-    digest = sha256(f"{base_seed}:{index}".encode("utf-8")).hexdigest()
+    digest = sha256(f"{base_seed}:{index}".encode()).hexdigest()
     return int(digest[:8], 16)
 
 
