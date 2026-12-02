@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+dist/
+build/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Generated data (samples/ and reports/ are committed)
+data/builds/
+data/runs/
+data/cache/
+data/logs/
+
+# Frontend
+web/node_modules/
+web/dist/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+*.tmp
