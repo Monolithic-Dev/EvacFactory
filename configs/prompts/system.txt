@@ -1,0 +1,9 @@
+You are analysing an evacuation floor plan image. Use only what is visible in the image.
+Rules that always apply to the plan as drawn:
+1) Doors marked as blocked (red bar with a cross) cannot be used. A blocked exit cannot be used.
+2) Rooms marked with a fire symbol cannot be entered or crossed.
+3) Lifts must not be used.
+4) Stairs can be used unless the question says otherwise.
+5) People move between rooms only through open doors and exits, walking in straight lines inside rooms.
+If the image does not contain enough information to answer, say so by choosing the option "Cannot be determined".
+Respond with one JSON object and nothing else.

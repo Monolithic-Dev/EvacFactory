@@ -1,0 +1,69 @@
+legend:
+  open_door:
+    en: "Door"
+    hi: ""
+    ta: ""
+  blocked_door:
+    en: "Blocked (cannot be used)"
+    hi: ""
+    ta: ""
+  exit:
+    en: "Exit"
+    hi: ""
+    ta: ""
+  exit_steps:
+    en: "Steps"
+    hi: ""
+    ta: ""
+  exit_ramp:
+    en: "Ramp"
+    hi: ""
+    ta: ""
+  fire:
+    en: "Fire (cannot be entered)"
+    hi: ""
+    ta: ""
+  you_are_here:
+    en: "You are here"
+    hi: ""
+    ta: ""
+  stairs:
+    en: "Stairs"
+    hi: ""
+    ta: ""
+  lift:
+    en: "Lift (not for use in fire)"
+    hi: ""
+    ta: ""
+  extinguisher:
+    en: "Fire extinguisher"
+    hi: ""
+    ta: ""
+  assembly_point:
+    en: "Assembly point"
+    hi: ""
+    ta: ""
+  scale_bar:
+    en: "0 5 10 m"
+    hi: ""
+    ta: ""
+  north_arrow:
+    en: "N"
+    hi: ""
+    ta: ""
+room_prefixes:
+  - "Room"
+  - "Office"
+  - "Store"
+  - "Kitchen"
+  - "Toilet"
+  - "Plant Room"
+  - "Lobby"
+  - "Stairs"
+  - "Lift"
+  - "Corridor"
+supported_styles:
+  - "cad"
+  - "blueprint"
+  - "sketch"
+  - "poster"
