@@ -134,9 +134,12 @@ class BaseSkill:
             if not math.isfinite(pred_d):
                 return False, 0.0, Severity.CRITICAL
             gold_d = gold.answer_aux.get("optimal_length_m")
-            if isinstance(gold_d, (int, float)) and gold_d > 0:
-                if pred_d >= 1.25 * float(gold_d) or pred_d >= float(gold_d) + 10.0:
-                    return False, 0.0, Severity.MAJOR
+            if (
+                isinstance(gold_d, (int, float))
+                and gold_d > 0
+                and (pred_d >= 1.25 * float(gold_d) or pred_d >= float(gold_d) + 10.0)
+            ):
+                return False, 0.0, Severity.MAJOR
             return False, 0.0, Severity.MINOR
         return False, 0.0, Severity.MAJOR
 
@@ -167,7 +170,9 @@ class BaseSkill:
             answer_aux={
                 "optimal_length_m": round(best_d, 1),
                 "route_rooms": len(r_rooms),
-                "all_distances": {k: (round(v, 3) if math.isfinite(v) else None) for k, v in dists.items()},
+                "all_distances": {
+                    k: (round(v, 3) if math.isfinite(v) else None) for k, v in dists.items()
+                },
             },
             evidence=Evidence(
                 elements=BaseSkill.evidence_for_route(scene, door_path),
