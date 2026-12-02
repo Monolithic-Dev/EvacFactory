@@ -86,8 +86,6 @@ def place_extinguishers(
         py = float(int(rng.integers(r.y0 + 1, r.y1 - 1))) + 0.5
         if all((px - ox) ** 2 + (py - oy) ** 2 >= 9.0 for ox, oy in all_pts):
             mid = f"M{len(existing) + len(placed) + 1:02d}"
-            placed.append(
-                Marker(id=mid, kind=MarkerKind.EXTINGUISHER, room_id=r.id, x=px, y=py)
-            )
+            placed.append(Marker(id=mid, kind=MarkerKind.EXTINGUISHER, room_id=r.id, x=px, y=py))
             all_pts.append((px, py))
     return placed

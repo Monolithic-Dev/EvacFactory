@@ -29,14 +29,18 @@ def draw_overlay(
         el = elem_map.get(eid)
         if el is not None:
             x0, y0, x1, y1 = el.bbox_px
-            draw.rectangle([x0 - 3, y0 - 3, x1 + 3, y1 + 3], outline=pal.OVERLAY_EVIDENCE_ORANGE, width=3)
+            draw.rectangle(
+                [x0 - 3, y0 - 3, x1 + 3, y1 + 3], outline=pal.OVERLAY_EVIDENCE_ORANGE, width=3
+            )
 
     if route_polyline_px and len(route_polyline_px) >= 2:
         draw.line(route_polyline_px, fill=pal.OVERLAY_ROUTE_GREEN, width=4)
 
     if model_exit_id and model_exit_id in elem_map:
         x0, y0, x1, y1 = elem_map[model_exit_id].bbox_px
-        draw.rectangle([x0 - 4, y0 - 4, x1 + 4, y1 + 4], outline=pal.OVERLAY_MODEL_EXIT_RED, width=4)
+        draw.rectangle(
+            [x0 - 4, y0 - 4, x1 + 4, y1 + 4], outline=pal.OVERLAY_MODEL_EXIT_RED, width=4
+        )
 
     combined = Image.alpha_composite(base, overlay).convert("RGB")
     ensure_dir(out_path.parent)
