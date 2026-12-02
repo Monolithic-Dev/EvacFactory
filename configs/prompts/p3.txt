@@ -1,0 +1,7 @@
+Rules recap: blocked doors/exits, fire rooms, and lifts cannot be used; stairs can be used unless stated otherwise; walk straight lines inside rooms through open doors.
+
+{question_text}
+
+{options_block}
+
+Return JSON exactly in this form: {answer_format}
