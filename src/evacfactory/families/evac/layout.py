@@ -80,10 +80,7 @@ def guillotine(rect: Rect, quota: int, rng: Any) -> list[Rect]:
     if not can_v and not can_h:
         raise LayoutError("quota")
 
-    if can_v and can_h:
-        split_v = rect.w >= rect.h
-    else:
-        split_v = can_v
+    split_v = rect.w >= rect.h if can_v and can_h else can_v
 
     if split_v:
         cuts = list(range(rect.x0 + MIN_ROOM_CELLS, rect.x1 - MIN_ROOM_CELLS + 1))

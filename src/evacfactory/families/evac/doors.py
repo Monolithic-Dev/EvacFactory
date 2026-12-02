@@ -108,10 +108,7 @@ def place_doors(rooms: list[Room], loop_density: float, label_density: int, rng:
 
     # 1. Corridor-corridor junctions -> opening (width 3, swing none)
     for seg in eligible:
-        if (
-            room_map[seg.a].kind == RoomKind.CORRIDOR
-            and room_map[seg.b].kind == RoomKind.CORRIDOR
-        ):
+        if room_map[seg.a].kind == RoomKind.CORRIDOR and room_map[seg.b].kind == RoomKind.CORRIDOR:
             _add_door(seg, 3, "opening", "none")
 
     # 2. Spanning connectivity: each non-corridor room gets a door to adjacent corridor or largest neighbour
@@ -120,9 +117,7 @@ def place_doors(rooms: list[Room], loop_density: float, label_density: int, rng:
             continue
         adj = [s for s in eligible if s.a == r.id or s.b == r.id]
         corridor_adj = [
-            s
-            for s in adj
-            if room_map[s.b if s.a == r.id else s.a].kind == RoomKind.CORRIDOR
+            s for s in adj if room_map[s.b if s.a == r.id else s.a].kind == RoomKind.CORRIDOR
         ]
         ordered = sorted(corridor_adj, key=lambda s: -s.length) + sorted(
             [s for s in adj if s not in corridor_adj], key=lambda s: -s.length
@@ -153,9 +148,7 @@ def place_doors(rooms: list[Room], loop_density: float, label_density: int, rng:
             is_double = rng.random() < 0.30
             width = 3 if is_double else 2
             kind = "double" if is_double else "single"
-            swing = (
-                "none" if label_density == 0 else ("a_side" if rng.random() < 0.5 else "b_side")
-            )
+            swing = "none" if label_density == 0 else ("a_side" if rng.random() < 0.5 else "b_side")
             _add_door(seg, width, kind, swing)
 
     placed.sort(key=lambda d: (d.wall.orient, d.wall.line, d.wall.t0, d.a, d.b))
