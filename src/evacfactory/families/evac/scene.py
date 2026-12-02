@@ -151,13 +151,18 @@ class EvacPlugin(Plugin):
         )
 
     def skills(self) -> list[Skill]:
-        return []
+        from evacfactory.families.evac.sampler import TIER0_SKILLS
+
+        return list(TIER0_SKILLS.values())
 
     def edits(self) -> Any:
         return None
 
     def oracle1(self, scene: Any, question: Question) -> Gold:
-        raise NotImplementedError("Oracle 1 is implemented in Phase 3")
+        from evacfactory.families.evac.sampler import TIER0_SKILLS
+
+        skill = TIER0_SKILLS[question.skill_id]
+        return skill.solve(scene, question)
 
     def oracle2_factory(self) -> Oracle2 | None:
         return None

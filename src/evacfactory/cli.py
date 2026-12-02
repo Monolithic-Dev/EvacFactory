@@ -5,7 +5,8 @@ from typing import NoReturn
 
 import typer
 
-from evacfactory.core.constants import EXIT_GATE_FAIL
+from evacfactory.core.constants import EXIT_BAD_ARGS, EXIT_GATE_FAIL, EXIT_OK
+from evacfactory.core.schemas import SkillId
 
 app = typer.Typer(
     name="evacfactory",
@@ -29,12 +30,29 @@ def build_cmd(
     workers: int = typer.Option(8, "--workers", help="Worker count."),
     skills: str | None = typer.Option(None, "--skills", help="Comma-separated skill IDs."),
     no_twins: bool = typer.Option(False, "--no-twins", help="Skip twin variant generation."),
+    no_verify: bool = typer.Option(False, "--no-verify", help="Skip verification gates (Phase 3)."),
     config: Path = typer.Option(
         Path("configs/knobs.default.yaml"), "--config", help="Knobs config YAML."
     ),
 ) -> None:
     """Generate scenes, questions, twins, render, run gates, and write build dir."""
-    _not_implemented("build")
+    from evacfactory.pipeline import build_dataset
+
+    _ = (family, workers, no_twins, no_verify, config)
+    skill_list: list[SkillId] | None = None
+    if skills:
+        try:
+            skill_list = [SkillId(s.strip()) for s in skills.split(",") if s.strip()]
+        except ValueError as exc:
+            typer.echo(f"Invalid skill id: {exc}")
+            raise typer.Exit(code=EXIT_BAD_ARGS) from exc
+
+    summary = build_dataset(base_seed=seed, n=n, tier=tier, out_dir=out, skills=skill_list)
+    typer.echo(
+        f"build complete: scenes={summary['scenes']} items={summary['items']} "
+        f"rejections={summary['rejections']} out={summary['out_dir']}"
+    )
+    raise typer.Exit(code=EXIT_OK)
 
 
 @app.command("verify")
