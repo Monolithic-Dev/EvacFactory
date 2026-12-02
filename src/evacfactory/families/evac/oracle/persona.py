@@ -22,7 +22,11 @@ def rules_for(persona: Persona) -> PersonaRules:
 
 def room_allowed(room: Room, rules: PersonaRules, hazard_override: str | None = None) -> bool:
     """Return True iff `room` is traversable under `rules`."""
-    hazard = room.hazard if hazard_override is None else (None if hazard_override == "none" else hazard_override)
+    hazard = (
+        room.hazard
+        if hazard_override is None
+        else (None if hazard_override == "none" else hazard_override)
+    )
     if hazard is not None:
         return False
     if room.kind == RoomKind.LIFT:
