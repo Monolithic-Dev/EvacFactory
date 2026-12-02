@@ -1,0 +1,10 @@
+# Squad ownership (docs/roadmap.md §2)
+/src/evacfactory/core/              @Monolithic-Dev
+/src/evacfactory/families/evac/     @Monolithic-Dev
+/src/evacfactory/families/gauge/    @Monolithic-Dev
+/src/evacfactory/verify/            @Monolithic-Dev
+/src/evacfactory/harness/           @Monolithic-Dev
+/src/evacfactory/analysis/          @Monolithic-Dev
+/src/evacfactory/api/               @Monolithic-Dev
+/web/                               @Monolithic-Dev
+/.github/                           @Monolithic-Dev
