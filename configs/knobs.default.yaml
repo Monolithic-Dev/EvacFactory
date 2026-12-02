@@ -1,0 +1,97 @@
+knobs:
+  n_rooms:
+    type: int
+    min: 6
+    max: 40
+    default: 14
+    tier: 0
+  archetype:
+    type: enum
+    choices: ["double_loaded", "cross", "ring"]
+    default: "double_loaded"
+    tier: 0
+  n_exits:
+    type: int
+    min: 1
+    max: 5
+    default: 3
+    tier: 0
+  loop_density:
+    type: float
+    min: 0.0
+    max: 1.0
+    default: 0.3
+    tier: 0
+  n_blocked:
+    type: int
+    min: 0
+    max: 4
+    default: 1
+    tier: 0
+  n_hazards:
+    type: int
+    min: 0
+    max: 2
+    default: 0
+    tier: 0
+  n_stairs:
+    type: int
+    min: 0
+    max: 2
+    default: 0
+    tier: 0
+  lift:
+    type: bool
+    default: false
+    tier: 0
+  n_extinguishers:
+    type: int
+    min: 0
+    max: 8
+    default: 0
+    tier: 1
+  north_deg:
+    type: enum
+    choices: [0, 90, 180, 270]
+    default: 0
+    tier: 0
+  clutter:
+    type: int
+    min: 0
+    max: 3
+    default: 1
+    tier: 0
+  label_density:
+    type: int
+    min: 0
+    max: 2
+    default: 1
+    tier: 0
+  style:
+    type: enum
+    choices: ["cad", "blueprint", "sketch", "poster"]
+    default: "cad"
+    tier: [0, 1, 2]
+  resolution_long_side:
+    type: enum
+    choices: [768, 1024, 1280, 1600, 2048]
+    default: 1280
+    tier: 0
+  degradation:
+    type: enum
+    choices: [0, 1, 2, 3]
+    default: 0
+    tier: [0, 1, 2]
+  label_lang:
+    type: enum
+    choices: ["en", "hi", "ta"]
+    default: "en"
+    tier: [0, 2]
+  legend:
+    type: bool
+    default: true
+    tier: 0
+  scale_bar:
+    type: bool
+    default: true
+    tier: 0
