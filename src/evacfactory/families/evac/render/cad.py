@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import io
-import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -19,7 +18,6 @@ from evacfactory.core.schemas import (
     LabelBox,
     MarkerKind,
     RenderElement,
-    Room,
     RoomKind,
     SceneSpec,
 )
@@ -115,10 +113,7 @@ def compute_layout_px(scene: SceneSpec, resolution_long_side: int | None = None)
 
 def _boxes_overlap(a: list[int], b: list[int], pad: int = 2) -> bool:
     return not (
-        a[2] + pad <= b[0]
-        or b[2] + pad <= a[0]
-        or a[3] + pad <= b[1]
-        or b[3] + pad <= a[1]
+        a[2] + pad <= b[0] or b[2] + pad <= a[0] or a[3] + pad <= b[1] or b[3] + pad <= a[1]
     )
 
 
@@ -410,8 +405,8 @@ def render_cad(
 
     # 5. Labels
     for lb in label_boxes:
-        cx = (lb.bbox_px[0] + lb.bbox_px[2])
-        cy = (lb.bbox_px[1] + lb.bbox_px[3])
+        cx = lb.bbox_px[0] + lb.bbox_px[2]
+        cy = lb.bbox_px[1] + lb.bbox_px[3]
         draw.text((cx, cy), lb.text, fill=pal.BLACK, font=font_2x, anchor="mm")
 
     # 6. Markers
