@@ -35,13 +35,35 @@ def _toy_scene() -> SceneSpec:
         rooms=[
             Room(id="R01", kind=RoomKind.CORRIDOR, x0=0, y0=0, x1=20, y1=6, label="Corridor C1"),
             Room(id="R02", kind=RoomKind.ROOM, x0=0, y0=6, x1=10, y1=16, label="Room 1"),
-            Room(id="R03", kind=RoomKind.ROOM, x0=10, y0=6, x1=20, y1=16, label="Room 2", hazard="fire"),
+            Room(
+                id="R03",
+                kind=RoomKind.ROOM,
+                x0=10,
+                y0=6,
+                x1=20,
+                y1=16,
+                label="Room 2",
+                hazard="fire",
+            ),
         ],
         doors=[
             Door(id="D01", a="R01", b="R02", wall=Wall(orient="h", line=6, t0=4, t1=6)),
             Door(id="D02", a="R01", b="R03", wall=Wall(orient="h", line=6, t0=14, t1=16)),
-            Door(id="D03", a="R01", b="OUT", wall=Wall(orient="v", line=0, t0=2, t1=4), exit_label="A"),
-            Door(id="D04", a="R01", b="OUT", wall=Wall(orient="v", line=20, t0=2, t1=4), exit_label="B", blocked=True),
+            Door(
+                id="D03",
+                a="R01",
+                b="OUT",
+                wall=Wall(orient="v", line=0, t0=2, t1=4),
+                exit_label="A",
+            ),
+            Door(
+                id="D04",
+                a="R01",
+                b="OUT",
+                wall=Wall(orient="v", line=20, t0=2, t1=4),
+                exit_label="B",
+                blocked=True,
+            ),
         ],
         markers=[
             Marker(id="M01", kind=MarkerKind.YOU_ARE_HERE, room_id="R02", x=5.0, y=10.0),

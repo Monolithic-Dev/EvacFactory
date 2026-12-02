@@ -32,7 +32,11 @@ def main() -> None:
             out_dir=args.out,
             render=True,
         ):
-            if bundle.items or not bundle.rejections or bundle.rejections[0].reason_code != "GEN_FAIL":
+            if (
+                bundle.items
+                or not bundle.rejections
+                or bundle.rejections[0].reason_code != "GEN_FAIL"
+            ):
                 scenes.append(bundle.scene)
             items.extend(bundle.items)
             rejections.extend(bundle.rejections)
