@@ -1,9 +1,10 @@
 """Package and schema version helpers."""
 
 import subprocess
+from typing import Literal
 
 __version__ = "0.1.0"
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION: Literal["1.0"] = "1.0"
 SCHEMA_STATUS = "v0.9-draft"
 
 

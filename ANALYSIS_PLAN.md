@@ -1,4 +1,4 @@
-> **Status: DRAFT** — copied from docs/analysis-plan.md; finalized before final evaluation runs.
+> **Status: DRAFT** â€” copied from docs/analysis-plan.md; finalized before final evaluation runs.
 
 # Analysis Plan (becomes `ANALYSIS_PLAN.md` at the repo root)
 
