@@ -1,0 +1,41 @@
+models:
+  - id: "<fill-after-dashboard-check-1>"
+    provider: anthropic
+    api_model: "<fill-after-dashboard-check>"
+    max_tokens: 400
+    temperature: 0.0
+    usd_per_mtok_in: null
+    usd_per_mtok_out: null
+    image_detail: "high"
+    concurrency: 4
+    rpm: 50
+  - id: "<fill-after-dashboard-check-2>"
+    provider: openai
+    api_model: "<fill-after-dashboard-check>"
+    max_tokens: 400
+    temperature: 0.0
+    usd_per_mtok_in: null
+    usd_per_mtok_out: null
+    image_detail: "high"
+    concurrency: 4
+    rpm: 50
+  - id: "<fill-after-dashboard-check-3>"
+    provider: google
+    api_model: "<fill-after-dashboard-check>"
+    max_tokens: 400
+    temperature: 0.0
+    usd_per_mtok_in: null
+    usd_per_mtok_out: null
+    image_detail: "high"
+    concurrency: 4
+    rpm: 50
+  - id: "<fill-after-dashboard-check-open-weight>"
+    provider: openai_compat
+    api_model: "<fill-after-dashboard-check>"
+    max_tokens: 400
+    temperature: 0.0
+    usd_per_mtok_in: null
+    usd_per_mtok_out: null
+    image_detail: "high"
+    concurrency: 4
+    rpm: 50

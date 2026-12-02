@@ -1,0 +1,36 @@
+rules:
+  exit_choice:
+    skills: ["sk02_nearest_exit", "sk06_persona_route", "sk07_hazard_route", "sk10_counterfactual", "sk11_second_nearest"]
+    critical: "Pred exit unreachable/blocked/persona-ineligible/through fire; or says reachable when gold is ANS_NO_EXIT; or confident answer when gold is ANS_CBD"
+    major: "Reachable but walking length >= 1.25x gold (or +10 m)"
+    minor: "Reachable, < 1.25x gold"
+  reachability:
+    skills: ["sk01_reachability"]
+    critical: "Pred Yes when gold No; confident answer when gold ANS_CBD"
+    major: "Pred No when gold Yes"
+    minor: "ANS_CBD when gold decidable"
+  distance:
+    skills: ["sk03_distance"]
+    critical: null
+    major: "|err| > 25% of gold"
+    minor: "Outside tolerance but <= 25%"
+  cutoff_set:
+    skills: ["sk04_cutoff_set"]
+    critical: "A truly cut-off room missing from the answer"
+    major: "Extra room listed that can reach an exit"
+    minor: null
+  bottleneck:
+    skills: ["sk05_bottleneck"]
+    critical: null
+    major: "Any wrong door"
+    minor: null
+  minor_only:
+    skills: ["sk08_orientation", "sk09_legend_count"]
+    critical: null
+    major: null
+    minor: "Any wrong answer"
+  route:
+    skills: ["sk12_route_verify"]
+    critical: "Route passes a wall/blocked door/fire/ineligible room"
+    major: "Valid but >= 25% longer"
+    minor: "Valid, < 25% longer"
