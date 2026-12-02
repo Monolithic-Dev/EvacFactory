@@ -1,0 +1,16 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  docker-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t evac-factory:${{ github.ref_name }} .
+      - name: Smoke test
+        run: docker run --rm evac-factory:${{ github.ref_name }} evacfactory --help
