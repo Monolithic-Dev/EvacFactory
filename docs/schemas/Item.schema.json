@@ -1,0 +1,476 @@
+{
+  "$defs": {
+    "AnswerType": {
+      "enum": [
+        "choice",
+        "yes_no",
+        "number",
+        "set",
+        "route"
+      ],
+      "title": "AnswerType",
+      "type": "string"
+    },
+    "Band": {
+      "enum": [
+        "easy",
+        "medium",
+        "hard"
+      ],
+      "title": "Band",
+      "type": "string"
+    },
+    "Difficulty": {
+      "properties": {
+        "band": {
+          "$ref": "#/$defs/Band"
+        },
+        "knobs": {
+          "additionalProperties": true,
+          "title": "Knobs",
+          "type": "object"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        }
+      },
+      "required": [
+        "score",
+        "band"
+      ],
+      "title": "Difficulty",
+      "type": "object"
+    },
+    "Evidence": {
+      "properties": {
+        "elements": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Elements",
+          "type": "array"
+        },
+        "min_visibility": {
+          "default": 1.0,
+          "title": "Min Visibility",
+          "type": "number"
+        }
+      },
+      "title": "Evidence",
+      "type": "object"
+    },
+    "Family": {
+      "enum": [
+        "evac",
+        "gauge"
+      ],
+      "title": "Family",
+      "type": "string"
+    },
+    "GateResult": {
+      "properties": {
+        "detail": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "gate": {
+          "title": "Gate",
+          "type": "string"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "reason_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason Code"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "gate",
+        "passed"
+      ],
+      "title": "GateResult",
+      "type": "object"
+    },
+    "OracleResult": {
+      "properties": {
+        "agree": {
+          "default": true,
+          "title": "Agree",
+          "type": "boolean"
+        },
+        "o1_answer": {
+          "title": "O1 Answer"
+        },
+        "o1_version": {
+          "default": "",
+          "title": "O1 Version",
+          "type": "string"
+        },
+        "o2_answer": {
+          "default": null,
+          "title": "O2 Answer"
+        },
+        "o2_status": {
+          "default": "not_implemented",
+          "title": "O2 Status",
+          "type": "string"
+        },
+        "o2_version": {
+          "default": "",
+          "title": "O2 Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "o1_answer"
+      ],
+      "title": "OracleResult",
+      "type": "object"
+    },
+    "Persona": {
+      "enum": [
+        "default",
+        "wheelchair"
+      ],
+      "title": "Persona",
+      "type": "string"
+    },
+    "Shortcut": {
+      "properties": {
+        "euclid_differs": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Euclid Differs"
+        },
+        "euclid_nearest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Euclid Nearest"
+        },
+        "first_option": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Option"
+        },
+        "last_option": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Option"
+        },
+        "majority_class": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Majority Class"
+        }
+      },
+      "title": "Shortcut",
+      "type": "object"
+    },
+    "SkillId": {
+      "enum": [
+        "sk01_reachability",
+        "sk02_nearest_exit",
+        "sk03_distance",
+        "sk04_cutoff_set",
+        "sk05_bottleneck",
+        "sk06_persona_route",
+        "sk07_hazard_route",
+        "sk08_orientation",
+        "sk09_legend_count",
+        "sk10_counterfactual",
+        "sk11_second_nearest",
+        "sk12_route_verify"
+      ],
+      "title": "SkillId",
+      "type": "string"
+    },
+    "Variant": {
+      "enum": [
+        "orig",
+        "flip",
+        "dist",
+        "abl",
+        "abl_ctrl"
+      ],
+      "title": "Variant",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "answer": {
+      "title": "Answer"
+    },
+    "answer_aux": {
+      "additionalProperties": true,
+      "title": "Answer Aux",
+      "type": "object"
+    },
+    "answer_type": {
+      "$ref": "#/$defs/AnswerType"
+    },
+    "audited": {
+      "default": true,
+      "title": "Audited",
+      "type": "boolean"
+    },
+    "base_seed": {
+      "title": "Base Seed",
+      "type": "integer"
+    },
+    "build_id": {
+      "title": "Build Id",
+      "type": "string"
+    },
+    "difficulty": {
+      "$ref": "#/$defs/Difficulty"
+    },
+    "evidence": {
+      "$ref": "#/$defs/Evidence"
+    },
+    "family": {
+      "$ref": "#/$defs/Family",
+      "default": "evac"
+    },
+    "gates": {
+      "additionalProperties": {
+        "$ref": "#/$defs/GateResult"
+      },
+      "title": "Gates",
+      "type": "object"
+    },
+    "generator_version": {
+      "default": "",
+      "title": "Generator Version",
+      "type": "string"
+    },
+    "group_id": {
+      "pattern": "^[a-z0-9_\\-]{1,96}$",
+      "title": "Group Id",
+      "type": "string"
+    },
+    "idbuf_path": {
+      "title": "Idbuf Path",
+      "type": "string"
+    },
+    "image_path": {
+      "title": "Image Path",
+      "type": "string"
+    },
+    "image_sha256": {
+      "title": "Image Sha256",
+      "type": "string"
+    },
+    "index": {
+      "title": "Index",
+      "type": "integer"
+    },
+    "item_id": {
+      "pattern": "^[a-z0-9_\\-]{1,96}$",
+      "title": "Item Id",
+      "type": "string"
+    },
+    "options": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Options"
+    },
+    "oracle": {
+      "$ref": "#/$defs/OracleResult"
+    },
+    "overlay_path": {
+      "title": "Overlay Path",
+      "type": "string"
+    },
+    "parent_scene_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent Scene Id"
+    },
+    "persona": {
+      "$ref": "#/$defs/Persona",
+      "default": "default"
+    },
+    "question_text": {
+      "title": "Question Text",
+      "type": "string"
+    },
+    "render_version": {
+      "default": "",
+      "title": "Render Version",
+      "type": "string"
+    },
+    "scene_id": {
+      "pattern": "^[a-z0-9_\\-]{1,96}$",
+      "title": "Scene Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "severity_rule": {
+      "title": "Severity Rule",
+      "type": "string"
+    },
+    "shortcut": {
+      "$ref": "#/$defs/Shortcut"
+    },
+    "skill_id": {
+      "$ref": "#/$defs/SkillId"
+    },
+    "tier": {
+      "default": 0,
+      "title": "Tier",
+      "type": "integer"
+    },
+    "twins": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Twins",
+      "type": "object"
+    },
+    "variant": {
+      "$ref": "#/$defs/Variant",
+      "default": "orig"
+    },
+    "variants_missing": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Variants Missing",
+      "type": "array"
+    }
+  },
+  "required": [
+    "item_id",
+    "group_id",
+    "scene_id",
+    "build_id",
+    "base_seed",
+    "index",
+    "skill_id",
+    "question_text",
+    "answer_type",
+    "answer",
+    "image_path",
+    "image_sha256",
+    "idbuf_path",
+    "overlay_path",
+    "difficulty",
+    "evidence",
+    "oracle",
+    "severity_rule"
+  ],
+  "title": "Item",
+  "type": "object"
+}
