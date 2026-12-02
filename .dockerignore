@@ -1,0 +1,11 @@
+data/builds/
+data/runs/
+data/cache/
+data/logs/
+web/node_modules/
+web/dist/
+.git/
+.venv/
+__pycache__/
+*.pyc
+.env

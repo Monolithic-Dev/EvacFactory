@@ -1,0 +1,11 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - EVACFACTORY_DATA_DIR=/app/data
+      - EVACFACTORY_MODE=replay
+    command: ["evacfactory", "serve", "--build", "data/samples", "--mode", "replay", "--port", "8000"]
