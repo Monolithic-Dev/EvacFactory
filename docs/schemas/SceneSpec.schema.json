@@ -1,0 +1,578 @@
+{
+  "$defs": {
+    "Door": {
+      "properties": {
+        "a": {
+          "title": "A",
+          "type": "string"
+        },
+        "b": {
+          "title": "B",
+          "type": "string"
+        },
+        "blocked": {
+          "default": false,
+          "title": "Blocked",
+          "type": "boolean"
+        },
+        "exit_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Label"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "default": "single",
+          "enum": [
+            "single",
+            "double",
+            "opening"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "step_free": {
+          "default": true,
+          "title": "Step Free",
+          "type": "boolean"
+        },
+        "swing": {
+          "default": "a_side",
+          "enum": [
+            "a_side",
+            "b_side",
+            "none"
+          ],
+          "title": "Swing",
+          "type": "string"
+        },
+        "wall": {
+          "$ref": "#/$defs/Wall"
+        }
+      },
+      "required": [
+        "id",
+        "a",
+        "b",
+        "wall"
+      ],
+      "title": "Door",
+      "type": "object"
+    },
+    "Edit": {
+      "properties": {
+        "from": {
+          "default": null,
+          "title": "From"
+        },
+        "target_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Id"
+        },
+        "to": {
+          "default": null,
+          "title": "To"
+        },
+        "type": {
+          "enum": [
+            "toggle_blocked",
+            "set_step_free",
+            "move_hazard",
+            "add_hazard",
+            "rotate_north",
+            "add_marker",
+            "remove_marker",
+            "shuffle_clutter",
+            "restyle_labels",
+            "toggle_irrelevant_door"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Edit",
+      "type": "object"
+    },
+    "Grid": {
+      "properties": {
+        "cell_m": {
+          "default": 0.5,
+          "title": "Cell M",
+          "type": "number"
+        },
+        "height": {
+          "title": "Height",
+          "type": "integer"
+        },
+        "width": {
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "title": "Grid",
+      "type": "object"
+    },
+    "Knobs": {
+      "properties": {
+        "archetype": {
+          "default": "double_loaded",
+          "title": "Archetype",
+          "type": "string"
+        },
+        "clutter": {
+          "default": 1,
+          "title": "Clutter",
+          "type": "integer"
+        },
+        "degradation": {
+          "default": 0,
+          "title": "Degradation",
+          "type": "integer"
+        },
+        "label_density": {
+          "default": 1,
+          "title": "Label Density",
+          "type": "integer"
+        },
+        "label_lang": {
+          "default": "en",
+          "title": "Label Lang",
+          "type": "string"
+        },
+        "legend": {
+          "default": true,
+          "title": "Legend",
+          "type": "boolean"
+        },
+        "lift": {
+          "default": false,
+          "title": "Lift",
+          "type": "boolean"
+        },
+        "loop_density": {
+          "default": 0.3,
+          "title": "Loop Density",
+          "type": "number"
+        },
+        "n_blocked": {
+          "default": 1,
+          "title": "N Blocked",
+          "type": "integer"
+        },
+        "n_exits": {
+          "default": 3,
+          "title": "N Exits",
+          "type": "integer"
+        },
+        "n_extinguishers": {
+          "default": 0,
+          "title": "N Extinguishers",
+          "type": "integer"
+        },
+        "n_hazards": {
+          "default": 0,
+          "title": "N Hazards",
+          "type": "integer"
+        },
+        "n_rooms": {
+          "default": 14,
+          "title": "N Rooms",
+          "type": "integer"
+        },
+        "n_stairs": {
+          "default": 0,
+          "title": "N Stairs",
+          "type": "integer"
+        },
+        "north_deg": {
+          "default": 0,
+          "title": "North Deg",
+          "type": "integer"
+        },
+        "resolution_long_side": {
+          "default": 1280,
+          "title": "Resolution Long Side",
+          "type": "integer"
+        },
+        "scale_bar": {
+          "default": true,
+          "title": "Scale Bar",
+          "type": "boolean"
+        },
+        "style": {
+          "$ref": "#/$defs/Style",
+          "default": "cad"
+        }
+      },
+      "title": "Knobs",
+      "type": "object"
+    },
+    "Marker": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/MarkerKind"
+        },
+        "room_id": {
+          "title": "Room Id",
+          "type": "string"
+        },
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "room_id",
+        "x",
+        "y"
+      ],
+      "title": "Marker",
+      "type": "object"
+    },
+    "MarkerKind": {
+      "enum": [
+        "you_are_here",
+        "extinguisher",
+        "assembly_point"
+      ],
+      "title": "MarkerKind",
+      "type": "string"
+    },
+    "Patch": {
+      "properties": {
+        "element_id": {
+          "title": "Element Id",
+          "type": "string"
+        },
+        "margin_cells": {
+          "default": 2,
+          "title": "Margin Cells",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "element_id"
+      ],
+      "title": "Patch",
+      "type": "object"
+    },
+    "RenderConfig": {
+      "properties": {
+        "degradation": {
+          "default": 0,
+          "title": "Degradation",
+          "type": "integer"
+        },
+        "label_lang": {
+          "default": "en",
+          "title": "Label Lang",
+          "type": "string"
+        },
+        "resolution_long_side": {
+          "default": 1280,
+          "title": "Resolution Long Side",
+          "type": "integer"
+        },
+        "style": {
+          "$ref": "#/$defs/Style",
+          "default": "cad"
+        }
+      },
+      "title": "RenderConfig",
+      "type": "object"
+    },
+    "Room": {
+      "properties": {
+        "hazard": {
+          "anyOf": [
+            {
+              "const": "fire",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hazard"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/RoomKind"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "x0": {
+          "title": "X0",
+          "type": "integer"
+        },
+        "x1": {
+          "title": "X1",
+          "type": "integer"
+        },
+        "y0": {
+          "title": "Y0",
+          "type": "integer"
+        },
+        "y1": {
+          "title": "Y1",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "x0",
+        "y0",
+        "x1",
+        "y1",
+        "label"
+      ],
+      "title": "Room",
+      "type": "object"
+    },
+    "RoomKind": {
+      "enum": [
+        "room",
+        "corridor",
+        "lobby",
+        "stair",
+        "lift"
+      ],
+      "title": "RoomKind",
+      "type": "string"
+    },
+    "Style": {
+      "enum": [
+        "cad",
+        "blueprint",
+        "sketch",
+        "poster"
+      ],
+      "title": "Style",
+      "type": "string"
+    },
+    "Variant": {
+      "enum": [
+        "orig",
+        "flip",
+        "dist",
+        "abl",
+        "abl_ctrl"
+      ],
+      "title": "Variant",
+      "type": "string"
+    },
+    "Wall": {
+      "properties": {
+        "line": {
+          "title": "Line",
+          "type": "integer"
+        },
+        "orient": {
+          "enum": [
+            "h",
+            "v"
+          ],
+          "title": "Orient",
+          "type": "string"
+        },
+        "t0": {
+          "title": "T0",
+          "type": "integer"
+        },
+        "t1": {
+          "title": "T1",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "orient",
+        "line",
+        "t0",
+        "t1"
+      ],
+      "title": "Wall",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "audited": {
+      "default": true,
+      "title": "Audited",
+      "type": "boolean"
+    },
+    "base_seed": {
+      "title": "Base Seed",
+      "type": "integer"
+    },
+    "config_hash": {
+      "title": "Config Hash",
+      "type": "string"
+    },
+    "doors": {
+      "items": {
+        "$ref": "#/$defs/Door"
+      },
+      "title": "Doors",
+      "type": "array"
+    },
+    "edit": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Edit"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "grid": {
+      "$ref": "#/$defs/Grid"
+    },
+    "index": {
+      "title": "Index",
+      "type": "integer"
+    },
+    "knobs": {
+      "$ref": "#/$defs/Knobs"
+    },
+    "legend_items": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Legend Items",
+      "type": "array"
+    },
+    "markers": {
+      "items": {
+        "$ref": "#/$defs/Marker"
+      },
+      "title": "Markers",
+      "type": "array"
+    },
+    "north_deg": {
+      "default": 0,
+      "enum": [
+        0,
+        90,
+        180,
+        270
+      ],
+      "title": "North Deg",
+      "type": "integer"
+    },
+    "parent_scene_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent Scene Id"
+    },
+    "patch": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Patch"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "render": {
+      "$ref": "#/$defs/RenderConfig"
+    },
+    "rooms": {
+      "items": {
+        "$ref": "#/$defs/Room"
+      },
+      "title": "Rooms",
+      "type": "array"
+    },
+    "scene_id": {
+      "pattern": "^[a-z0-9_\\-]{1,96}$",
+      "title": "Scene Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "seed": {
+      "title": "Seed",
+      "type": "integer"
+    },
+    "tier": {
+      "default": 0,
+      "title": "Tier",
+      "type": "integer"
+    },
+    "variant": {
+      "$ref": "#/$defs/Variant",
+      "default": "orig"
+    }
+  },
+  "required": [
+    "scene_id",
+    "seed",
+    "base_seed",
+    "index",
+    "config_hash",
+    "knobs",
+    "grid",
+    "rooms",
+    "doors",
+    "markers"
+  ],
+  "title": "SceneSpec",
+  "type": "object"
+}

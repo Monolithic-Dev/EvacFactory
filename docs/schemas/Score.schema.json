@@ -1,0 +1,162 @@
+{
+  "$defs": {
+    "Band": {
+      "enum": [
+        "easy",
+        "medium",
+        "hard"
+      ],
+      "title": "Band",
+      "type": "string"
+    },
+    "Persona": {
+      "enum": [
+        "default",
+        "wheelchair"
+      ],
+      "title": "Persona",
+      "type": "string"
+    },
+    "Severity": {
+      "enum": [
+        "critical",
+        "major",
+        "minor"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "SkillId": {
+      "enum": [
+        "sk01_reachability",
+        "sk02_nearest_exit",
+        "sk03_distance",
+        "sk04_cutoff_set",
+        "sk05_bottleneck",
+        "sk06_persona_route",
+        "sk07_hazard_route",
+        "sk08_orientation",
+        "sk09_legend_count",
+        "sk10_counterfactual",
+        "sk11_second_nearest",
+        "sk12_route_verify"
+      ],
+      "title": "SkillId",
+      "type": "string"
+    },
+    "Variant": {
+      "enum": [
+        "orig",
+        "flip",
+        "dist",
+        "abl",
+        "abl_ctrl"
+      ],
+      "title": "Variant",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "abstained": {
+      "default": false,
+      "title": "Abstained",
+      "type": "boolean"
+    },
+    "band": {
+      "$ref": "#/$defs/Band"
+    },
+    "confidence": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Confidence"
+    },
+    "correct": {
+      "title": "Correct",
+      "type": "boolean"
+    },
+    "failure_modes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Failure Modes",
+      "type": "array"
+    },
+    "group_id": {
+      "title": "Group Id",
+      "type": "string"
+    },
+    "item_id": {
+      "title": "Item Id",
+      "type": "string"
+    },
+    "model_id": {
+      "title": "Model Id",
+      "type": "string"
+    },
+    "persona": {
+      "$ref": "#/$defs/Persona"
+    },
+    "prompt_variant": {
+      "enum": [
+        "p1",
+        "p2",
+        "p3"
+      ],
+      "title": "Prompt Variant",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "score_value": {
+      "title": "Score Value",
+      "type": "number"
+    },
+    "severity": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Severity"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "skill_id": {
+      "$ref": "#/$defs/SkillId"
+    },
+    "variant": {
+      "$ref": "#/$defs/Variant"
+    }
+  },
+  "required": [
+    "run_id",
+    "item_id",
+    "model_id",
+    "prompt_variant",
+    "correct",
+    "score_value",
+    "skill_id",
+    "variant",
+    "band",
+    "persona",
+    "group_id"
+  ],
+  "title": "Score",
+  "type": "object"
+}

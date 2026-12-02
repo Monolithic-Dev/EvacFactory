@@ -1,0 +1,196 @@
+{
+  "$defs": {
+    "LabelBox": {
+      "properties": {
+        "bbox_px": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Bbox Px",
+          "type": "array"
+        },
+        "element_id": {
+          "title": "Element Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "element_id",
+        "text",
+        "bbox_px"
+      ],
+      "title": "LabelBox",
+      "type": "object"
+    },
+    "RenderElement": {
+      "properties": {
+        "bbox_px": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Bbox Px",
+          "type": "array"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "visible_frac": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Visible Frac"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "bbox_px"
+      ],
+      "title": "RenderElement",
+      "type": "object"
+    },
+    "Style": {
+      "enum": [
+        "cad",
+        "blueprint",
+        "sketch",
+        "poster"
+      ],
+      "title": "Style",
+      "type": "string"
+    },
+    "Variant": {
+      "enum": [
+        "orig",
+        "flip",
+        "dist",
+        "abl",
+        "abl_ctrl"
+      ],
+      "title": "Variant",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "clutter_boxes": {
+      "items": {
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "title": "Clutter Boxes",
+      "type": "array"
+    },
+    "degradation": {
+      "additionalProperties": true,
+      "title": "Degradation",
+      "type": "object"
+    },
+    "elements": {
+      "items": {
+        "$ref": "#/$defs/RenderElement"
+      },
+      "title": "Elements",
+      "type": "array"
+    },
+    "height_px": {
+      "title": "Height Px",
+      "type": "integer"
+    },
+    "image_sha256": {
+      "title": "Image Sha256",
+      "type": "string"
+    },
+    "label_boxes": {
+      "items": {
+        "$ref": "#/$defs/LabelBox"
+      },
+      "title": "Label Boxes",
+      "type": "array"
+    },
+    "legend_items": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Legend Items",
+      "type": "array"
+    },
+    "patch": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Patch"
+    },
+    "plan_origin_px": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Plan Origin Px",
+      "type": "array"
+    },
+    "px_per_cell": {
+      "title": "Px Per Cell",
+      "type": "number"
+    },
+    "render_version": {
+      "default": "1.0",
+      "title": "Render Version",
+      "type": "string"
+    },
+    "scene_id": {
+      "title": "Scene Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "style": {
+      "$ref": "#/$defs/Style",
+      "default": "cad"
+    },
+    "variant": {
+      "$ref": "#/$defs/Variant",
+      "default": "orig"
+    },
+    "width_px": {
+      "title": "Width Px",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "scene_id",
+    "image_sha256",
+    "width_px",
+    "height_px",
+    "px_per_cell",
+    "plan_origin_px"
+  ],
+  "title": "RenderMeta",
+  "type": "object"
+}
