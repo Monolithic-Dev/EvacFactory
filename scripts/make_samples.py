@@ -45,7 +45,9 @@ def make_samples(build_dir: Path, n: int, seed: int, out_dir: Path) -> Path:
             break
 
     ensure_dir(out_dir)
-    chosen_scenes = [scenes_by_id[sid] for sid in sorted({it.scene_id for it in chosen}) if sid in scenes_by_id]
+    chosen_scenes = [
+        scenes_by_id[sid] for sid in sorted({it.scene_id for it in chosen}) if sid in scenes_by_id
+    ]
 
     for it in chosen:
         for rel in (it.image_path, it.idbuf_path, it.overlay_path):
@@ -69,7 +71,9 @@ def make_samples(build_dir: Path, n: int, seed: int, out_dir: Path) -> Path:
         "n_scenes": len(chosen_scenes),
         "item_ids": [it.item_id for it in chosen],
     }
-    (out_dir / "INDEX.json").write_text(json.dumps(index, indent=2, sort_keys=True), encoding="utf-8")
+    (out_dir / "INDEX.json").write_text(
+        json.dumps(index, indent=2, sort_keys=True), encoding="utf-8"
+    )
     (out_dir / "README.md").write_text(
         f"# EvacFactory Sample Bundle\n\n"
         f"- **Sampling rule:** Stratified random sample over `(skill_id, band)`.\n"
