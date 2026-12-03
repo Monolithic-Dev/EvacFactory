@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from evacfactory.core.constants import ANS_CBD
@@ -70,10 +71,9 @@ class Sk08Orientation(BaseSkill):
 
     def solve(self, scene: SceneSpec, question: Question) -> Gold:
         by_c = self._exits_by_compass(scene)
-        asked = next(
-            (c for c in COMPASS_ANGLES if c in question.question_text.casefold()),
-            "north",
-        )
+        cleaned = question.question_text.casefold().replace("north arrow", "")
+        m = re.search(r"\b(north|east|south|west)\b", cleaned)
+        asked = m.group(1) if m else "north"
         matches = by_c.get(asked, [])
         if len(matches) != 1:
             return Gold(answer=ANS_CBD, evidence=Evidence(elements=[], min_visibility=1.0))

@@ -37,7 +37,11 @@ class Sk05Bottleneck(BaseSkill):
 
     @staticmethod
     def _open_interior_doors(scene: SceneSpec) -> list[Door]:
-        return [d for d in sorted(scene.doors, key=lambda x: x.id) if d.b != "OUT" and not d.blocked and d.kind != "opening"]
+        return [
+            d
+            for d in sorted(scene.doors, key=lambda x: x.id)
+            if d.b != "OUT" and not d.blocked and d.kind != "opening"
+        ]
 
     def preconditions(self, scene: SceneSpec) -> list[str]:
         doors = self._open_interior_doors(scene)
@@ -45,7 +49,10 @@ class Sk05Bottleneck(BaseSkill):
             return ["requires >= 4 open interior doors"]
         base_cut = rooms_cut_off(scene, self.persona)
         impacts = sorted(
-            (len(rooms_cut_off(scene, self.persona, Overrides(toggle_blocked={d.id})) - base_cut) for d in doors),
+            (
+                len(rooms_cut_off(scene, self.persona, Overrides(toggle_blocked={d.id})) - base_cut)
+                for d in doors
+            ),
             reverse=True,
         )
         if len(impacts) < 2 or impacts[0] < impacts[1] + 1:
@@ -58,7 +65,9 @@ class Sk05Bottleneck(BaseSkill):
         scored = sorted(
             doors,
             key=lambda d: (
-                -len(rooms_cut_off(scene, self.persona, Overrides(toggle_blocked={d.id})) - base_cut),
+                -len(
+                    rooms_cut_off(scene, self.persona, Overrides(toggle_blocked={d.id})) - base_cut
+                ),
                 d.id,
             ),
         )
@@ -84,7 +93,12 @@ class Sk05Bottleneck(BaseSkill):
         base_cut = rooms_cut_off(scene, self.persona)
         doors = self._open_interior_doors(scene)
         impacts = [
-            (len(rooms_cut_off(scene, self.persona, Overrides(toggle_blocked={d.id})) - base_cut), d)
+            (
+                len(
+                    rooms_cut_off(scene, self.persona, Overrides(toggle_blocked={d.id})) - base_cut
+                ),
+                d,
+            )
             for d in doors
         ]
         impacts.sort(key=lambda x: (-x[0], x[1].id))
