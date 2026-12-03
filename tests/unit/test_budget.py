@@ -11,7 +11,9 @@ from evacfactory.pipeline import build_dataset
 
 
 def test_estimate_without_prices() -> None:
-    mcfg = ModelEntry(id="m1", provider="openai", api_model="gpt", usd_per_mtok_in=None, usd_per_mtok_out=None)
+    mcfg = ModelEntry(
+        id="m1", provider="openai", api_model="gpt", usd_per_mtok_in=None, usd_per_mtok_out=None
+    )
     est = BudgetGuard.estimate(100, mcfg)
     assert est.calls == 100
     assert est.usd is None
