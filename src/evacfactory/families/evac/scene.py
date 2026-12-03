@@ -165,7 +165,9 @@ class EvacPlugin(Plugin):
         return skill.solve(scene, question)
 
     def oracle2_factory(self) -> Oracle2 | None:
-        return None
+        from evacfactory.verify.oracle2 import Oracle2Impl
+
+        return Oracle2Impl()
 
     def conformance_fixtures(self) -> list[Path]:
         return []
