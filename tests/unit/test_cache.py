@@ -3,8 +3,15 @@ from pathlib import Path
 
 from evacfactory.core.config import ModelEntry
 from evacfactory.core.constants import ANS_CBD, ANS_NO_EXIT
-from evacfactory.core.schemas import AnswerType, Band, Difficulty, Evidence, OracleResult, SkillId
-from evacfactory.core.schemas import Item
+from evacfactory.core.schemas import (
+    AnswerType,
+    Band,
+    Difficulty,
+    Evidence,
+    Item,
+    OracleResult,
+    SkillId,
+)
 from evacfactory.harness.adapters.mock import MockAdapter
 from evacfactory.harness.cache import LLMCache, cache_key
 from evacfactory.harness.runner import ask_one

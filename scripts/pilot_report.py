@@ -48,9 +48,13 @@ def generate_pilot_report(run_dirs: list[Path], out_path: Path) -> Path:
     if max_ff_rate > 0.05:
         lines.append("- **ACTION:** Format failure > 5% — fix shared prompt/parser before scaling.")
     elif easy_accs and min(easy_accs) < 0.60:
-        lines.append("- **ACTION:** Easy-band accuracy < 60% — inspect 20 errors for rendering/prompt issues.")
+        lines.append(
+            "- **ACTION:** Easy-band accuracy < 60% — inspect 20 errors for rendering/prompt issues."
+        )
     elif best_hard_acc >= 0.90:
-        lines.append("- **ACTION:** Hard-band accuracy >= 90% — escalate difficulty knobs & enable degradation 1-2.")
+        lines.append(
+            "- **ACTION:** Hard-band accuracy >= 90% — escalate difficulty knobs & enable degradation 1-2."
+        )
     else:
         lines.append("- **ACTION:** Proceed — no saturation on hard band and easy band healthy.")
 

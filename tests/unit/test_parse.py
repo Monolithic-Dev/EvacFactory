@@ -9,7 +9,9 @@ def test_valid_json() -> None:
 
 
 def test_json_with_prose() -> None:
-    r = parse_answer('Sure! Here is the answer:\n{"answer": "Yes", "confidence": 0.7}\nDone.', AnswerType.YES_NO)
+    r = parse_answer(
+        'Sure! Here is the answer:\n{"answer": "Yes", "confidence": 0.7}\nDone.', AnswerType.YES_NO
+    )
     assert r.ok is True
     assert r.parsed == {"answer": "Yes", "confidence": 0.7}
 

@@ -25,9 +25,7 @@ def test_anthropic_request_shape() -> None:
         )
 
     adp = AnthropicAdapter("claude-test", "sk-ant-secret", transport=httpx.MockTransport(handler))
-    res = asyncio.run(
-        adp.answer(system="sys", user_text="usr", image_png=b"png", max_tokens=100)
-    )
+    res = asyncio.run(adp.answer(system="sys", user_text="usr", image_png=b"png", max_tokens=100))
     assert res.raw_text == '{"answer":"Exit A","confidence":0.9}'
     assert res.input_tokens == 100
     assert seen["headers"]["x-api-key"] == "sk-ant-secret"
@@ -48,9 +46,7 @@ def test_openai_request_shape() -> None:
         )
 
     adp = OpenAIAdapter("gpt-test", "sk-openai-secret", transport=httpx.MockTransport(handler))
-    res = asyncio.run(
-        adp.answer(system="sys", user_text="usr", image_png=b"png", max_tokens=100)
-    )
+    res = asyncio.run(adp.answer(system="sys", user_text="usr", image_png=b"png", max_tokens=100))
     assert res.raw_text == '{"answer":"Yes"}'
     assert res.output_tokens == 8
     assert seen["body"]["messages"][0]["role"] == "system"
@@ -61,15 +57,15 @@ def test_google_request_shape() -> None:
         return httpx.Response(
             200,
             json={
-                "candidates": [{"content": {"parts": [{"text": '{"answer":"No"}'}]}, "finishReason": "STOP"}],
+                "candidates": [
+                    {"content": {"parts": [{"text": '{"answer":"No"}'}]}, "finishReason": "STOP"}
+                ],
                 "usageMetadata": {"promptTokenCount": 50, "candidatesTokenCount": 5},
             },
         )
 
     adp = GoogleAdapter("gemini-test", "goog-secret", transport=httpx.MockTransport(handler))
-    res = asyncio.run(
-        adp.answer(system="sys", user_text="usr", image_png=b"png", max_tokens=100)
-    )
+    res = asyncio.run(adp.answer(system="sys", user_text="usr", image_png=b"png", max_tokens=100))
     assert res.raw_text == '{"answer":"No"}'
     assert res.input_tokens == 50
 
