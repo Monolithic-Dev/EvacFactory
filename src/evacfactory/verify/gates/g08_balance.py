@@ -46,7 +46,11 @@ class G08Balance(Gate):
                     instructions[sid.value] = {"need_more": ["rebalance_option_pos"]}
 
             # 2. ANS_NO_EXIT cap
-            if sid in (SkillId.SK02_NEAREST_EXIT, SkillId.SK06_PERSONA_ROUTE, SkillId.SK07_HAZARD_ROUTE):
+            if sid in (
+                SkillId.SK02_NEAREST_EXIT,
+                SkillId.SK06_PERSONA_ROUTE,
+                SkillId.SK07_HAZARD_ROUTE,
+            ):
                 cap = 0.15 if sid == SkillId.SK06_PERSONA_ROUTE else 0.10
                 no_exit_n = sum(1 for it in sitems if it.answer == ANS_NO_EXIT)
                 if len(sitems) >= 10 and (no_exit_n / len(sitems)) > cap + 0.05:

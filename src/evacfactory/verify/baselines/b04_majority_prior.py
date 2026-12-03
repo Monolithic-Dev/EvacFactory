@@ -20,8 +20,7 @@ def evaluate(
         counts_by_skill[it.skill_id.value][str(it.answer)] += 1
 
     maj_class = {
-        sid: cnt.most_common(1)[0][0] if cnt else ""
-        for sid, cnt in counts_by_skill.items()
+        sid: cnt.most_common(1)[0][0] if cnt else "" for sid, cnt in counts_by_skill.items()
     }
 
     maj_ok = 0
@@ -45,7 +44,13 @@ def evaluate(
         k, m = sum(vals), len(vals)
         blo, bhi = wilson_ci(k, m)
         breakdown.append(
-            {"skill_id": sid, "band": band, "n": m, "acc": round(k / m, 4), "ci": [round(blo, 4), round(bhi, 4)]}
+            {
+                "skill_id": sid,
+                "band": band,
+                "n": m,
+                "acc": round(k / m, 4),
+                "ci": [round(blo, 4), round(bhi, 4)],
+            }
         )
 
     return {

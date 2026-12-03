@@ -29,7 +29,9 @@ def evaluate(
     for it in items:
         sc = scenes.get(it.scene_id) if scenes else None
         pred = answer(it, sc)
-        ok = int(pred is not None and str(pred).strip().casefold() == str(it.answer).strip().casefold())
+        ok = int(
+            pred is not None and str(pred).strip().casefold() == str(it.answer).strip().casefold()
+        )
         correct_total += ok
         by_sb[(it.skill_id.value, it.difficulty.band.value)].append(ok)
 
@@ -40,7 +42,13 @@ def evaluate(
         k, m = sum(vals), len(vals)
         blo, bhi = wilson_ci(k, m)
         breakdown.append(
-            {"skill_id": sid, "band": band, "n": m, "acc": round(k / m, 4), "ci": [round(blo, 4), round(bhi, 4)]}
+            {
+                "skill_id": sid,
+                "band": band,
+                "n": m,
+                "acc": round(k / m, 4),
+                "ci": [round(blo, 4), round(bhi, 4)],
+            }
         )
 
     return {
