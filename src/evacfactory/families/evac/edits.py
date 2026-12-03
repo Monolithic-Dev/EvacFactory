@@ -44,7 +44,7 @@ def apply_edit(
         if edit.to_val in (0, 90, 180, 270):
             out.north_deg = edit.to_val
         else:
-            out.north_deg = ((out.north_deg + 90) % 360)  # type: ignore[assignment]
+            out.north_deg = (out.north_deg + 90) % 360  # type: ignore[assignment]
     elif edit.type == "add_marker":
         if isinstance(edit.to_val, dict):
             out.markers.append(Marker(**edit.to_val))

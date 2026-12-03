@@ -9,7 +9,11 @@ import networkx as nx
 
 from evacfactory.core.constants import CELL_M
 from evacfactory.core.schemas import Item, MarkerKind, Persona, RoomKind, SceneSpec, SkillId
-from evacfactory.families.evac.oracle.graph import door_midpoint, euclid_nearest_exit, exit_distances
+from evacfactory.families.evac.oracle.graph import (
+    door_midpoint,
+    euclid_nearest_exit,
+    exit_distances,
+)
 
 
 def _norm(s: Any) -> str:
@@ -106,7 +110,10 @@ def attribute(item: Item, scene: SceneSpec | None, pred: Any) -> list[str]:
             ("FM_IGNORE_BLOCKED", fm_ignore_blocked(scene, item.persona)),
             ("FM_IGNORE_HAZARD", fm_ignore_hazard(scene, item.persona)),
             ("FM_EUCLID", fm_euclid(scene)),
-            ("FM_IGNORE_PERSONA", fm_ignore_persona(scene) if item.persona == Persona.WHEELCHAIR else None),
+            (
+                "FM_IGNORE_PERSONA",
+                fm_ignore_persona(scene) if item.persona == Persona.WHEELCHAIR else None,
+            ),
             ("FM_FEWEST_ROOMS", fm_fewest_rooms(scene, item.persona)),
             ("FM_FIRST_OPTION", fm_first_option(item)),
             ("FM_LAST_OPTION", fm_last_option(item)),
