@@ -28,7 +28,11 @@ def draw_open_door(
     if orient == "h":
         hinge_x, hinge_y = x0, (y0 + y1) // 2
         if swing == "a_side":
-            draw.line([hinge_x, hinge_y, hinge_x, hinge_y - r], fill=pal.SWING_ARC_GREY, width=max(1, wall_px // 3))
+            draw.line(
+                [hinge_x, hinge_y, hinge_x, hinge_y - r],
+                fill=pal.SWING_ARC_GREY,
+                width=max(1, wall_px // 3),
+            )
             draw.arc(
                 [hinge_x - r, hinge_y - r, hinge_x + r, hinge_y + r],
                 start=270,
@@ -37,7 +41,11 @@ def draw_open_door(
                 width=max(1, wall_px // 3),
             )
         else:
-            draw.line([hinge_x, hinge_y, hinge_x, hinge_y + r], fill=pal.SWING_ARC_GREY, width=max(1, wall_px // 3))
+            draw.line(
+                [hinge_x, hinge_y, hinge_x, hinge_y + r],
+                fill=pal.SWING_ARC_GREY,
+                width=max(1, wall_px // 3),
+            )
             draw.arc(
                 [hinge_x - r, hinge_y - r, hinge_x + r, hinge_y + r],
                 start=0,
@@ -48,7 +56,11 @@ def draw_open_door(
     else:
         hinge_x, hinge_y = (x0 + x1) // 2, y0
         if swing == "a_side":
-            draw.line([hinge_x, hinge_y, hinge_x - r, hinge_y], fill=pal.SWING_ARC_GREY, width=max(1, wall_px // 3))
+            draw.line(
+                [hinge_x, hinge_y, hinge_x - r, hinge_y],
+                fill=pal.SWING_ARC_GREY,
+                width=max(1, wall_px // 3),
+            )
             draw.arc(
                 [hinge_x - r, hinge_y - r, hinge_x + r, hinge_y + r],
                 start=90,
@@ -57,7 +69,11 @@ def draw_open_door(
                 width=max(1, wall_px // 3),
             )
         else:
-            draw.line([hinge_x, hinge_y, hinge_x + r, hinge_y], fill=pal.SWING_ARC_GREY, width=max(1, wall_px // 3))
+            draw.line(
+                [hinge_x, hinge_y, hinge_x + r, hinge_y],
+                fill=pal.SWING_ARC_GREY,
+                width=max(1, wall_px // 3),
+            )
             draw.arc(
                 [hinge_x - r, hinge_y - r, hinge_x + r, hinge_y + r],
                 start=0,
@@ -127,7 +143,11 @@ def draw_exit_steps(draw: ImageDraw.ImageDraw, cx: int, cy: int, size: int = 12)
 
 def draw_exit_ramp(draw: ImageDraw.ImageDraw, cx: int, cy: int, size: int = 12) -> None:
     """Draw wedge triangle representing Ramp/step-free."""
-    pts = [(cx - size // 2, cy + size // 2), (cx + size // 2, cy + size // 2), (cx + size // 2, cy - size // 2)]
+    pts = [
+        (cx - size // 2, cy + size // 2),
+        (cx + size // 2, cy + size // 2),
+        (cx + size // 2, cy - size // 2),
+    ]
     draw.polygon(pts, fill=pal.EXIT_GREEN, outline=pal.BLACK)
 
 
@@ -143,13 +163,21 @@ def draw_fire_room(draw: ImageDraw.ImageDraw, x0: int, y0: int, x1: int, y1: int
             draw.line([p0, p1], fill=pal.FIRE_RED, width=2)
     cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
     s = max(10, min(w, h) // 6)
-    flame = [(cx, cy - s), (cx + s // 2, cy), (cx + s // 3, cy + s), (cx - s // 3, cy + s), (cx - s // 2, cy)]
+    flame = [
+        (cx, cy - s),
+        (cx + s // 2, cy),
+        (cx + s // 3, cy + s),
+        (cx - s // 3, cy + s),
+        (cx - s // 2, cy),
+    ]
     draw.polygon(flame, fill=pal.FIRE_RED, outline=pal.BLACK)
 
 
 def draw_you_are_here(draw: ImageDraw.ImageDraw, cx: int, cy: int, rad: int = 12) -> None:
     """Blue filled circle with white crosshair."""
-    draw.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=pal.START_BLUE, outline=pal.BLACK, width=2)
+    draw.ellipse(
+        [cx - rad, cy - rad, cx + rad, cy + rad], fill=pal.START_BLUE, outline=pal.BLACK, width=2
+    )
     draw.line([cx - rad - 3, cy, cx + rad + 3, cy], fill=pal.WHITE, width=2)
     draw.line([cx, cy - rad - 3, cx, cy + rad + 3], fill=pal.WHITE, width=2)
 
@@ -175,7 +203,12 @@ def draw_extinguisher(
     font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
     size: int = 12,
 ) -> None:
-    draw.rectangle([cx - size, cy - size, cx + size, cy + size], fill=pal.EXTINGUISHER_RED, outline=pal.BLACK, width=2)
+    draw.rectangle(
+        [cx - size, cy - size, cx + size, cy + size],
+        fill=pal.EXTINGUISHER_RED,
+        outline=pal.BLACK,
+        width=2,
+    )
     draw.text((cx, cy), "FE", fill=pal.WHITE, font=font, anchor="mm")
 
 
@@ -186,7 +219,12 @@ def draw_assembly_point(
     font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
     rad: int = 12,
 ) -> None:
-    draw.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=pal.ASSEMBLY_GREEN, outline=pal.BLACK, width=2)
+    draw.ellipse(
+        [cx - rad, cy - rad, cx + rad, cy + rad],
+        fill=pal.ASSEMBLY_GREEN,
+        outline=pal.BLACK,
+        width=2,
+    )
     draw.text((cx, cy), "AP", fill=pal.WHITE, font=font, anchor="mm")
 
 
@@ -221,6 +259,10 @@ def draw_north_arrow(
     dy = -math.cos(theta)
     tip = (cx + dx * rad, cy + dy * rad)
     tail = (cx - dx * rad * 0.6, cy - dy * rad * 0.6)
-    draw.ellipse([cx - rad - 4, cy - rad - 4, cx + rad + 4, cy + rad + 4], outline=pal.BLACK, width=2)
+    draw.ellipse(
+        [cx - rad - 4, cy - rad - 4, cx + rad + 4, cy + rad + 4], outline=pal.BLACK, width=2
+    )
     draw.line([tail, tip], fill=pal.BLACK, width=3)
-    draw.text((cx + dx * (rad + 12), cy + dy * (rad + 12)), "N", fill=pal.BLACK, font=font, anchor="mm")
+    draw.text(
+        (cx + dx * (rad + 12), cy + dy * (rad + 12)), "N", fill=pal.BLACK, font=font, anchor="mm"
+    )

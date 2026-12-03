@@ -35,9 +35,9 @@ def draw_patch(
             draw.line([p0, p1], fill=(110, 110, 110), width=1)
 
     font = (
-        ImageFont.truetype(str(FONT_BOLD), 11)
-        if FONT_BOLD.exists()
-        else ImageFont.load_default()
+        ImageFont.truetype(str(FONT_BOLD), 11) if FONT_BOLD.exists() else ImageFont.load_default()
     )
-    draw.text(((x0 + x1) // 2, (y0 + y1) // 2), "Obscured", fill=(25, 25, 25), font=font, anchor="mm")
+    draw.text(
+        ((x0 + x1) // 2, (y0 + y1) // 2), "Obscured", fill=(25, 25, 25), font=font, anchor="mm"
+    )
     return out
