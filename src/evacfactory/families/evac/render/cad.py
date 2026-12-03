@@ -25,6 +25,7 @@ from evacfactory.families.evac.render import palette as pal
 from evacfactory.families.evac.render import symbols as sym
 from evacfactory.families.evac.render.degrade import apply_degradation
 from evacfactory.families.evac.render.meta import build_render_meta
+from evacfactory.families.evac.render.patch import draw_patch
 
 FONT_REGULAR = Path("assets/fonts/NotoSans-Regular.ttf")
 FONT_BOLD = Path("assets/fonts/NotoSans-Bold.ttf")
@@ -435,6 +436,12 @@ def render_cad(
     # Downscale 2x -> 1x with Lanczos and apply degradation (level 0 = identity)
     final_img = img.resize((layout.width_px, layout.height_px), Image.Resampling.LANCZOS)
     final_img = apply_degradation(final_img, scene.render.degradation, streams.render)
+    if scene.patch is not None:
+        el_map = {el.id: el for el in elements}
+        target_el = el_map.get(scene.patch.element_id)
+        if target_el is not None:
+            margin_px = scene.patch.margin_cells * layout.px_per_cell
+            final_img = draw_patch(final_img, tuple(target_el.bbox_px), margin_px=margin_px)
 
     buf = io.BytesIO()
     final_img.save(buf, format="PNG", compress_level=6, pnginfo=None)
