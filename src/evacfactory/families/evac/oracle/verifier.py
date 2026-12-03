@@ -72,16 +72,14 @@ def verify_route(
 
     dp: dict[tuple[float, float], float] = {(sm.x, sm.y): 0.0}
     for r_cur, r_nxt in zip(room_seq, room_seq[1:], strict=False):
-        shared = [
-            d
-            for d in scene.doors
-            if d.b != "OUT" and {d.a, d.b} == {r_cur.id, r_nxt.id}
-        ]
+        shared = [d for d in scene.doors if d.b != "OUT" and {d.a, d.b} == {r_cur.id, r_nxt.id}]
         if not shared:
             return RouteVerdict(valid=False, optimal=False, length_m=math.inf, reason="no_door")
         open_shared = [d for d in shared if not _is_blocked(d)]
         if not open_shared:
-            return RouteVerdict(valid=False, optimal=False, length_m=math.inf, reason="blocked_door")
+            return RouteVerdict(
+                valid=False, optimal=False, length_m=math.inf, reason="blocked_door"
+            )
         nxt_dp: dict[tuple[float, float], float] = {}
         for d in open_shared:
             mx, my = door_midpoint(d)
@@ -112,8 +110,7 @@ def verify_route(
 
     emx, emy = door_midpoint(ex)
     total_len = min(
-        prev_cost + math.hypot(emx - px, emy - py) * CELL_M
-        for (px, py), prev_cost in dp.items()
+        prev_cost + math.hypot(emx - px, emy - py) * CELL_M for (px, py), prev_cost in dp.items()
     )
 
     opt_dists = exit_distances(scene, persona=persona, overrides=ov)
