@@ -16,10 +16,12 @@ from evacfactory.verify.gates.g06_oracle_agree import GATE as G06
 from evacfactory.verify.gates.g07_min_stroke import GATE as G07
 from evacfactory.verify.gates.g08_balance import GATE as G08
 from evacfactory.verify.gates.g09_dedup import GATE as G09
+from evacfactory.verify.gates.g10_lexical_leak import GATE as G10
+from evacfactory.verify.gates.g11_twin_validity import GATE as G11
 from evacfactory.verify.gates.g12_determinism import GATE as G12
 
-ITEM_GATES: list[Gate] = [G01, G02, G03, G04, G05, G06, G07]
-BUILD_GATES: list[Gate] = [G08, G09, G12]
+ITEM_GATES: list[Gate] = [G01, G02, G03, G04, G05, G06, G07, G11]
+BUILD_GATES: list[Gate] = [G08, G09, G10, G12]
 
 REASON_CODES: dict[str, str] = {
     "G01_schema": "SCHEMA_FAIL",
@@ -31,6 +33,8 @@ REASON_CODES: dict[str, str] = {
     "G07_min_stroke": "STROKE_FAIL",
     "G08_balance": "BALANCE_FAIL",
     "G09_dedup": "DUP_STRUCT",
+    "G10_lexical_leak": "LEXICAL_LEAK",
+    "G11_twin_validity": "TWIN_FAIL",
     "G12_determinism": "NONDETERMINISM",
 }
 
