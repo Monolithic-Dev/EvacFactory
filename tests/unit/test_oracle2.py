@@ -1,14 +1,14 @@
 from pathlib import Path
 
-from evacfactory.core.schemas import Persona, SkillId
+import numpy as np
+
+from evacfactory.core.schemas import AnswerType, Persona, Question, SkillId
 from evacfactory.families.evac.knobs import EvacKnobs
 from evacfactory.families.evac.render.cad import render_cad
 from evacfactory.families.evac.sampler import TIER0_SKILLS
 from evacfactory.families.evac.scene import sample_scene
 from evacfactory.verify.oracle2 import Oracle2Impl
 from evacfactory.verify.oracle2.compare import compare_answers
-from evacfactory.core.schemas import AnswerType, Question
-import numpy as np
 
 
 def test_golden_scenes_agree_with_expected(tmp_path: Path) -> None:
@@ -21,7 +21,12 @@ def test_golden_scenes_agree_with_expected(tmp_path: Path) -> None:
         from evacfactory.verify.oracle2.solve2 import solve as solve_px
 
         labels_by_room = {r.id: r.label for r in scene.rooms}
-        for sid in (SkillId.SK01_REACHABILITY, SkillId.SK02_NEAREST_EXIT, SkillId.SK04_CUTOFF_SET, SkillId.SK06_PERSONA_ROUTE):
+        for sid in (
+            SkillId.SK01_REACHABILITY,
+            SkillId.SK02_NEAREST_EXIT,
+            SkillId.SK04_CUTOFF_SET,
+            SkillId.SK06_PERSONA_ROUTE,
+        ):
             sk = TIER0_SKILLS[sid]
             if sk.preconditions(scene):
                 continue

@@ -17,7 +17,6 @@ from evacfactory.verify.oracle2.idbuffer import (
     CLS_MARKER_START,
     CLS_PATCH,
     CLS_ROOM,
-    CLS_STAIR,
     FLAG_EXIT_STEPS,
     FLAG_FIRE,
     ElementIndex,
@@ -165,10 +164,8 @@ def extract_structure(
     # 4. Unknown elements covered by CLS_PATCH (if any)
     unknown: set[str] = set()
     if np.any(cls_ch == CLS_PATCH):
-        for eid, (kind, name) in element_index.idx_to_id.items():
-            if kind == "door" and name not in doors:
-                unknown.add(name)
-            elif kind == "room" and name not in rooms:
+        for _eid, (kind, name) in element_index.idx_to_id.items():
+            if kind == "door" and name not in doors or kind == "room" and name not in rooms:
                 unknown.add(name)
 
     _ = CLS_CORRIDOR
