@@ -40,7 +40,13 @@ def evaluate(items: list[Item], seed: int = 42) -> dict[str, Any]:
         k, m = sum(vals), len(vals)
         blo, bhi = wilson_ci(k, m)
         breakdown.append(
-            {"skill_id": sid, "band": band, "n": m, "acc": round(k / m, 4), "ci": [round(blo, 4), round(bhi, 4)]}
+            {
+                "skill_id": sid,
+                "band": band,
+                "n": m,
+                "acc": round(k / m, 4),
+                "ci": [round(blo, 4), round(bhi, 4)],
+            }
         )
 
     return {

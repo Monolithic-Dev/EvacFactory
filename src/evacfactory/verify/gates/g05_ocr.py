@@ -58,7 +58,14 @@ class G05Ocr(Gate):
             dist = nled(lb.text, text)
             worst_nled = max(worst_nled, dist)
             if dist > OCR_MAX_NLED:
-                failures.append({"element_id": lb.element_id, "expected": lb.text, "ocr": text.strip(), "nled": round(dist, 3)})
+                failures.append(
+                    {
+                        "element_id": lb.element_id,
+                        "expected": lb.text,
+                        "ocr": text.strip(),
+                        "nled": round(dist, 3),
+                    }
+                )
 
         passed = len(failures) == 0
         return GateResult(
