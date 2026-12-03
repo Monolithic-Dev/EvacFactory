@@ -1,21 +1,54 @@
-"""Dataset generation pipeline (Phase 3: generate_items + build --no-verify)."""
+"""Full build and offline verify pipeline (Phase 6)."""
 
 from __future__ import annotations
 
+import json
+import os
+import time
+from collections import Counter
 from collections.abc import Iterator
-from dataclasses import dataclass
-from datetime import UTC, datetime
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from evacfactory.core.io import ensure_dir, write_jsonl
+from evacfactory.core.hashing import canonical_json, config_hash, sha256_file
+from evacfactory.core.io import ensure_dir, read_jsonl, write_jsonl
+from evacfactory.core.plugin import GateContext
 from evacfactory.core.rng import make_streams, scene_seed
-from evacfactory.core.schemas import Band, Item, Rejection, SceneSpec, SkillId
+from evacfactory.core.schemas import (
+    Band,
+    GateResult,
+    Item,
+    MarkerKind,
+    Rejection,
+    RenderMeta,
+    SceneSpec,
+    SkillId,
+)
+from evacfactory.core.version import SCHEMA_VERSION, git_short_hash
 from evacfactory.families.evac.knobs import EvacKnobs
 from evacfactory.families.evac.layout import GenFail
+from evacfactory.families.evac.oracle.graph import best_route, door_midpoint
 from evacfactory.families.evac.render.cad import RenderTooDense, render_cad
+from evacfactory.families.evac.render.overlay import draw_overlay
 from evacfactory.families.evac.sampler import TIER0_SKILLS, Sampler, build_group, plan_skills
 from evacfactory.families.evac.scene import sample_scene
+from evacfactory.verify.baselines.b03_euclid_nearest import evaluate as eval_b03
+from evacfactory.verify.baselines.b04_majority_prior import evaluate as eval_b04
+from evacfactory.verify.baselines.b08_random import evaluate as eval_b08
+from evacfactory.verify.gates.g01_schema import GATE as G01
+from evacfactory.verify.gates.g03_margin import GATE as G03
+from evacfactory.verify.gates.g04_visibility import GATE as G04
+from evacfactory.verify.gates.g05_ocr import GATE as G05
+from evacfactory.verify.gates.g06_oracle_agree import GATE as G06
+from evacfactory.verify.gates.g07_min_stroke import GATE as G07
+from evacfactory.verify.gates.g09_dedup import GATE as G09
+from evacfactory.verify.gates.g12_determinism import GATE as G12
+from evacfactory.verify.gates.registry import run_build_gates, run_item_gates
+from evacfactory.verify.oracle2 import Oracle2Impl
+from evacfactory.verify.oracle2.compare import compare_answers
+from evacfactory.verify.oracle2.idbuffer import rasterize, save_idbuf
 
 
 @dataclass
@@ -25,8 +58,236 @@ class ItemBundle:
     rejections: list[Rejection]
 
 
-def _now_iso() -> str:
-    return datetime.now(tz=UTC).isoformat()
+@dataclass
+class ProcessArgs:
+    base_seed: int
+    index: int
+    tier: int
+    out_dir_str: str
+    skills: list[str] | None = None
+    knobs_dict: dict[str, Any] | None = None
+    band: str | None = None
+    no_verify: bool = False
+
+
+@dataclass
+class SceneOutcome:
+    index: int
+    scene_id: str
+    scenes: list[SceneSpec] = field(default_factory=list)
+    items: list[Item] = field(default_factory=list)
+    rejections: list[Rejection] = field(default_factory=list)
+    funnel: dict[str, int] = field(default_factory=dict)
+
+
+@dataclass
+class BuildReport:
+    build_id: str
+    out_dir: Path
+    n_scenes: int
+    n_items: int
+    n_rejections: int
+    funnel: dict[str, Any]
+    wall_s: float
+
+
+@dataclass
+class VerifyReport:
+    build_dir: Path
+    passed: bool
+    manifest_errors: list[str] = field(default_factory=list)
+    gate_failures: list[dict[str, Any]] = field(default_factory=list)
+    oracle_disagreements: list[str] = field(default_factory=list)
+    baselines: dict[str, Any] = field(default_factory=dict)
+
+
+def _det_ts(scene_id: str) -> str:
+    return f"det:{scene_id}"
+
+
+def _route_polyline_px(scene: SceneSpec, item: Item, meta: RenderMeta) -> list[tuple[int, int]] | None:
+    if item.skill_id not in (
+        SkillId.SK01_REACHABILITY,
+        SkillId.SK02_NEAREST_EXIT,
+        SkillId.SK06_PERSONA_ROUTE,
+        SkillId.SK07_HAZARD_ROUTE,
+    ):
+        return None
+    if not isinstance(item.answer, str) or not item.answer.startswith("Exit "):
+        return None
+    lbl = item.answer.split()[-1]
+    dp = best_route(scene, item.persona, lbl)
+    if not dp:
+        return None
+    ox, oy = meta.plan_origin_px
+    p = meta.px_per_cell
+    sm = next((m for m in scene.markers if m.kind == MarkerKind.YOU_ARE_HERE), None)
+    if sm is None:
+        return None
+    pts: list[tuple[int, int]] = [(ox + int(round(sm.x * p)), oy + int(round(sm.y * p)))]
+    dmap = {d.id: d for d in scene.doors}
+    for did in dp:
+        d = dmap.get(did)
+        if d is not None:
+            mx, my = door_midpoint(d)
+            pts.append((ox + int(round(mx * p)), oy + int(round(my * p))))
+    return pts
+
+
+def process_scene(args: ProcessArgs) -> SceneOutcome:
+    """Process one scene index end-to-end (picklable top-level worker function)."""
+    out_dir = Path(args.out_dir_str)
+    scene_id = f"evac-s{args.base_seed:04d}-n{args.index:04d}"
+    build_id = f"b{args.base_seed:04d}-t{args.tier}"
+    funnel: Counter[str] = Counter()
+    funnel["generated"] += 1
+
+    knobs = EvacKnobs(**args.knobs_dict) if args.knobs_dict else None
+    band = Band(args.band) if args.band else None
+    streams = make_streams(scene_seed(args.base_seed, args.index))
+
+    try:
+        scene = sample_scene(args.base_seed, args.index, knobs=knobs, band=band, tier=args.tier)
+    except GenFail:
+        return SceneOutcome(
+            index=args.index,
+            scene_id=scene_id,
+            rejections=[
+                Rejection(
+                    record_id=scene_id,
+                    gate="G01_schema",
+                    reason_code="GEN_FAIL",
+                    ts=_det_ts(scene_id),
+                )
+            ],
+            funnel=dict(funnel),
+        )
+
+    funnel["G01"] += 1
+
+    try:
+        res = render_cad(scene, out_dir, content_addressed=True)
+    except RenderTooDense:
+        return SceneOutcome(
+            index=args.index,
+            scene_id=scene_id,
+            rejections=[
+                Rejection(
+                    record_id=scene_id,
+                    gate="G07_min_stroke",
+                    reason_code="RENDER_TOO_DENSE",
+                    ts=_det_ts(scene_id),
+                )
+            ],
+            funnel=dict(funnel),
+        )
+
+    img_rel = str(res.image_path.relative_to(out_dir)).replace("\\", "/")
+    meta = res.render_meta
+    origin = (meta.plan_origin_px[0], meta.plan_origin_px[1])
+    size = (meta.width_px, meta.height_px)
+    idbuf, flags = rasterize(scene, meta.px_per_cell, origin, size)
+    id_path, _, _ = save_idbuf(idbuf, flags, out_dir)
+    idbuf_rel = str(id_path.relative_to(out_dir)).replace("\\", "/")
+
+    chosen = (
+        [SkillId(s) for s in args.skills]
+        if args.skills
+        else plan_skills(scene, streams.questions, tier=args.tier)
+    )
+    sampler = Sampler()
+    accepted_items: list[Item] = []
+    rejections: list[Rejection] = []
+
+    for qidx, sid in enumerate(chosen, start=1):
+        sk = TIER0_SKILLS.get(sid)
+        if sk is None:
+            continue
+        ov_rel = f"overlays/{scene.scene_id}-q{qidx:02d}-orig.png"
+        item, rej_code = build_group(
+            scene=scene,
+            skill=sk,
+            qidx=qidx,
+            build_id=build_id,
+            rng=streams.questions,
+            sampler=sampler,
+            image_path=img_rel,
+            image_sha256=res.image_sha256,
+            idbuf_path=idbuf_rel,
+            overlay_path=ov_rel,
+        )
+        if item is None:
+            if rej_code:
+                rejections.append(
+                    Rejection(
+                        record_id=f"{scene.scene_id}-q{qidx:02d}-orig",
+                        gate="G03_margin" if rej_code == "MARGIN_FAIL" else "G02_precondition",
+                        reason_code=rej_code,
+                        ts=_det_ts(scene_id),
+                    )
+                )
+            continue
+
+        poly = _route_polyline_px(scene, item, meta)
+        draw_overlay(
+            res.image_path,
+            meta,
+            item.evidence.elements,
+            out_dir / ov_rel,
+            route_polyline_px=poly,
+        )
+
+        if args.no_verify:
+            accepted_items.append(item)
+            continue
+
+        ctx = GateContext(
+            scene=scene,
+            item=item,
+            render_meta=meta,
+            image_path=res.image_path,
+            idbuf_path=id_path,
+        )
+        gate_results = run_item_gates(ctx, stop_on_fail=True)
+        for gname, gkey in (
+            ("G02_precondition", "G02"),
+            ("G03_margin", "G03"),
+            ("G04_visibility", "G04"),
+            ("G05_ocr", "G05"),
+            ("G06_oracle_agree", "G06"),
+            ("G07_min_stroke", "G07"),
+        ):
+            if gname in gate_results and gate_results[gname].passed:
+                funnel[gkey] += 1
+
+        failing = [r for r in gate_results.values() if not r.passed]
+        if failing:
+            f0 = failing[0]
+            rejections.append(
+                Rejection(
+                    record_id=item.item_id,
+                    gate=f0.gate,
+                    reason_code=f0.reason_code or "GATE_FAIL",
+                    value=f0.value,
+                    ts=_det_ts(scene_id),
+                )
+            )
+        else:
+            item.gates = gate_results
+            accepted_items.append(item)
+
+    # Write render_meta sidecar after G04 updates visible_frac
+    meta_dir = ensure_dir(out_dir / "render_meta")
+    (meta_dir / f"{res.image_sha256}.json").write_bytes(canonical_json(meta))
+
+    return SceneOutcome(
+        index=args.index,
+        scene_id=scene_id,
+        scenes=[scene],
+        items=accepted_items,
+        rejections=rejections,
+        funnel=dict(funnel),
+    )
 
 
 def generate_items(
@@ -40,10 +301,9 @@ def generate_items(
     out_dir: Path | None = None,
     render: bool = True,
 ) -> Iterator[ItemBundle]:
-    """Yield ItemBundle(scene, items, rejections) for `n` scenes."""
+    """Phase-3 compatible iterator yielding ItemBundle per scene."""
     build_id = f"b{base_seed:04d}-t{tier}"
     sampler = Sampler()
-
     for idx in range(n):
         streams = make_streams(scene_seed(base_seed, idx))
         try:
@@ -57,7 +317,7 @@ def generate_items(
                         record_id=f"evac-s{base_seed:04d}-n{idx:04d}",
                         gate="G01_schema",
                         reason_code="GEN_FAIL",
-                        ts=_now_iso(),
+                        ts=_det_ts(f"evac-s{base_seed:04d}-n{idx:04d}"),
                     )
                 ],
             )
@@ -79,18 +339,15 @@ def generate_items(
                             record_id=scene.scene_id,
                             gate="G07_min_stroke",
                             reason_code="RENDER_TOO_DENSE",
-                            ts=_now_iso(),
+                            ts=_det_ts(scene.scene_id),
                         )
                     ],
                 )
                 continue
 
-        chosen_skills = (
-            skills if skills is not None else plan_skills(scene, streams.questions, tier=tier)
-        )
+        chosen_skills = skills if skills is not None else plan_skills(scene, streams.questions, tier=tier)
         items: list[Item] = []
         rejections: list[Rejection] = []
-
         for qidx, sid in enumerate(chosen_skills, start=1):
             skill = TIER0_SKILLS.get(sid)
             if skill is None:
@@ -113,10 +370,9 @@ def generate_items(
                         record_id=f"{scene.scene_id}-q{qidx:02d}-orig",
                         gate="G03_margin" if rej_code == "MARGIN_FAIL" else "G02_precondition",
                         reason_code=rej_code,
-                        ts=_now_iso(),
+                        ts=_det_ts(scene.scene_id),
                     )
                 )
-
         yield ItemBundle(scene=scene, items=items, rejections=rejections)
 
 
@@ -129,33 +385,242 @@ def build_dataset(
     knobs: EvacKnobs | None = None,
     band: Band | None = None,
 ) -> dict[str, Any]:
-    """Run generate_items and write scenes.jsonl, items.jsonl, rejections.jsonl to `out_dir`."""
-    ensure_dir(out_dir)
-    scenes: list[SceneSpec] = []
-    items: list[Item] = []
-    rejections: list[Rejection] = []
-
-    for bundle in generate_items(
+    """Lightweight Phase-3 build wrapper."""
+    rep = build(
+        family="evac",
         base_seed=base_seed,
         n=n,
         tier=tier,
+        out_dir=out_dir,
+        workers=1,
         skills=skills,
         knobs=knobs,
         band=band,
-        out_dir=out_dir,
-        render=True,
-    ):
-        if bundle.items or not bundle.rejections or bundle.rejections[0].reason_code != "GEN_FAIL":
-            scenes.append(bundle.scene)
-        items.extend(bundle.items)
-        rejections.extend(bundle.rejections)
+        no_verify=True,
+    )
+    return {
+        "scenes": rep.n_scenes,
+        "items": rep.n_items,
+        "rejections": rep.n_rejections,
+        "out_dir": str(rep.out_dir),
+    }
+
+
+def _write_items_index(items_path: Path, index_path: Path) -> None:
+    offsets: dict[str, int] = {}
+    with items_path.open("rb") as f:
+        while True:
+            pos = f.tell()
+            line = f.readline()
+            if not line:
+                break
+            if not line.strip():
+                continue
+            obj = json.loads(line)
+            offsets[obj["item_id"]] = pos
+    index_path.write_text(json.dumps(offsets, sort_keys=True), encoding="utf-8")
+
+
+def _write_manifest(build_id: str, cfg_hash: str, out_dir: Path) -> Path:
+    files: dict[str, str] = {}
+    for p in sorted(out_dir.rglob("*")):
+        if p.is_file() and p.name != "MANIFEST.json":
+            rel = str(p.relative_to(out_dir)).replace("\\", "/")
+            files[rel] = f"sha256:{sha256_file(p)}"
+    manifest = {
+        "schema_version": SCHEMA_VERSION,
+        "build_id": build_id,
+        "config_hash": cfg_hash,
+        "commit": git_short_hash(),
+        "files": files,
+    }
+    mp = out_dir / "MANIFEST.json"
+    mp.write_bytes(canonical_json(manifest))
+    return mp
+
+
+def build(
+    family: str = "evac",
+    base_seed: int = 7,
+    n: int = 400,
+    tier: int = 0,
+    out_dir: Path = Path("data/builds/b0007-t0"),
+    workers: int = 0,
+    skills: list[SkillId] | None = None,
+    knobs: EvacKnobs | None = None,
+    band: Band | None = None,
+    no_twins: bool = False,
+    no_verify: bool = False,
+) -> BuildReport:
+    """Full deterministic build pipeline writing all build artifacts and MANIFEST.json."""
+    _ = (family, no_twins)
+    t0 = time.monotonic()
+    ensure_dir(out_dir)
+    build_id = f"b{base_seed:04d}-t{tier}"
+    knobs_dict = knobs.model_dump(mode="json") if knobs else None
+    skill_strs = [s.value for s in skills] if skills else None
+    cfg_obj = {
+        "family": family,
+        "base_seed": base_seed,
+        "n": n,
+        "tier": tier,
+        "knobs": knobs_dict,
+        "skills": skill_strs,
+        "generator_version": git_short_hash(),
+        "schema_version": SCHEMA_VERSION,
+    }
+    cfg_hash = config_hash(cfg_obj)
+    (out_dir / "build_config.json").write_bytes(canonical_json(cfg_obj))
+
+    args_list = [
+        ProcessArgs(
+            base_seed=base_seed,
+            index=i,
+            tier=tier,
+            out_dir_str=str(out_dir),
+            skills=skill_strs,
+            knobs_dict=knobs_dict,
+            band=band.value if band else None,
+            no_verify=no_verify,
+        )
+        for i in range(n)
+    ]
+
+    w_count = workers if workers > 0 else min(os.cpu_count() or 1, 8)
+    if w_count == 1 or n <= 2:
+        outcomes = [process_scene(a) for a in args_list]
+    else:
+        with ProcessPoolExecutor(max_workers=w_count) as pool:
+            outcomes = list(pool.map(process_scene, args_list))
+
+    outcomes.sort(key=lambda o: o.index)
+
+    scenes: list[SceneSpec] = []
+    items: list[Item] = []
+    rejections: list[Rejection] = []
+    funnel: Counter[str] = Counter()
+
+    for oc in outcomes:
+        scenes.extend(oc.scenes)
+        items.extend(oc.items)
+        rejections.extend(oc.rejections)
+        for k, v in oc.funnel.items():
+            funnel[k] += v
+
+    scenes_by_id = {s.scene_id: s for s in scenes}
+    build_gate_res: dict[str, GateResult] = {}
+    if not no_verify and items:
+        build_gate_res = run_build_gates(items, scenes_by_id, out_dir)
+        funnel["G09"] = len(items) if build_gate_res.get("G09_dedup", GateResult(gate="G09_dedup", passed=True)).passed else 0
+        funnel["G08"] = len(items) if build_gate_res.get("G08_balance", GateResult(gate="G08_balance", passed=True)).passed else 0
+    funnel["final"] = len(items)
 
     write_jsonl(out_dir / "scenes.jsonl", scenes)
-    write_jsonl(out_dir / "items.jsonl", items)
+    items_path = write_jsonl(out_dir / "items.jsonl", items)
     write_jsonl(out_dir / "rejections.jsonl", rejections)
-    return {
-        "scenes": len(scenes),
-        "items": len(items),
-        "rejections": len(rejections),
-        "out_dir": str(out_dir),
+    _write_items_index(items_path, out_dir / "items.index.json")
+
+    rej_counts = Counter(r.reason_code for r in rejections)
+    gates_dir = ensure_dir(out_dir / "gates")
+    summary_obj = {
+        "build_id": build_id,
+        "funnel": dict(funnel),
+        "top_rejections": rej_counts.most_common(10),
+        "build_gates": {k: v.model_dump(mode="json") for k, v in build_gate_res.items()},
     }
+    (gates_dir / "summary.json").write_bytes(canonical_json(summary_obj))
+
+    _write_manifest(build_id, cfg_hash, out_dir)
+    wall_s = round(time.monotonic() - t0, 3)
+
+    return BuildReport(
+        build_id=build_id,
+        out_dir=out_dir,
+        n_scenes=len(scenes),
+        n_items=len(items),
+        n_rejections=len(rejections),
+        funnel=summary_obj,
+        wall_s=wall_s,
+    )
+
+
+def verify_build(
+    build_dir: Path,
+    sample: int = 0,
+    strict: bool = False,
+) -> VerifyReport:
+    """Offline verification of MANIFEST hashes, gates, Oracle 1/2, and baselines."""
+    manifest_p = build_dir / "MANIFEST.json"
+    if not manifest_p.exists():
+        return VerifyReport(build_dir=build_dir, passed=False, manifest_errors=["MANIFEST.json missing"])
+
+    manifest = json.loads(manifest_p.read_text(encoding="utf-8"))
+    manifest_errors: list[str] = []
+    for rel, expected_hash in manifest.get("files", {}).items():
+        fp = build_dir / rel
+        if not fp.exists():
+            manifest_errors.append(f"missing: {rel}")
+            continue
+        actual = f"sha256:{sha256_file(fp)}"
+        if actual != expected_hash:
+            manifest_errors.append(f"hash_mismatch: {rel}")
+
+    scenes: list[SceneSpec] = read_jsonl(build_dir / "scenes.jsonl", model=SceneSpec)
+    items: list[Item] = read_jsonl(build_dir / "items.jsonl", model=Item)
+    scenes_by_id = {s.scene_id: s for s in scenes}
+
+    gate_failures: list[dict[str, Any]] = []
+    oracle_disagreements: list[str] = []
+    o2 = Oracle2Impl()
+
+    for idx, it in enumerate(items):
+        sc = scenes_by_id.get(it.scene_id)
+        if sc is None:
+            gate_failures.append({"item_id": it.item_id, "gate": "G01_schema", "reason": "missing_scene"})
+            continue
+        meta_p = build_dir / "render_meta" / f"{it.image_sha256}.json"
+        meta = RenderMeta.model_validate_json(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else None
+        ctx = GateContext(
+            scene=sc,
+            item=it,
+            render_meta=meta,
+            image_path=build_dir / it.image_path if it.image_path else None,
+        )
+
+        for gate in (G01, G03, G06, G07):
+            r = gate.check(ctx)
+            if not r.passed:
+                gate_failures.append({"item_id": it.item_id, "gate": gate.gate_id, "reason": r.reason_code})
+        if strict or (sample > 0 and idx < sample):
+            for gate in (G04, G05):
+                r = gate.check(ctx)
+                if not r.passed:
+                    gate_failures.append({"item_id": it.item_id, "gate": gate.gate_id, "reason": r.reason_code})
+
+        if meta is not None:
+            a2, _ = o2.answer_for_item(it, sc, meta)
+            cmp = compare_answers(it.skill_id, it.answer_type, it.answer, a2)
+            if not cmp.agree:
+                oracle_disagreements.append(it.item_id)
+
+    b_ctx = GateContext(accepted_items=items, accepted_scenes=scenes_by_id, build_dir=build_dir)
+    for bg in (G09, G12):
+        br = bg.check(b_ctx)
+        if not br.passed:
+            gate_failures.append({"item_id": "<build>", "gate": bg.gate_id, "reason": br.reason_code})
+
+    baselines = {
+        "B03": eval_b03(items, scenes_by_id),
+        "B04": eval_b04(items),
+        "B08": eval_b08(items),
+    }
+
+    passed = not manifest_errors and not gate_failures and not oracle_disagreements
+    return VerifyReport(
+        build_dir=build_dir,
+        passed=passed,
+        manifest_errors=manifest_errors,
+        gate_failures=gate_failures,
+        oracle_disagreements=oracle_disagreements,
+        baselines=baselines,
+    )

@@ -33,18 +33,18 @@ def build_cmd(
     n: int = typer.Option(400, "--n", help="Number of scenes to generate."),
     tier: int = typer.Option(1, "--tier", help="Maximum tier (0, 1, or 2)."),
     out: Path = typer.Option(Path("data/builds/b0007-t1"), "--out", help="Output build directory."),
-    workers: int = typer.Option(8, "--workers", help="Worker count."),
+    workers: int = typer.Option(0, "--workers", help="Worker count (0 = auto)."),
     skills: str | None = typer.Option(None, "--skills", help="Comma-separated skill IDs."),
     no_twins: bool = typer.Option(False, "--no-twins", help="Skip twin variant generation."),
-    no_verify: bool = typer.Option(False, "--no-verify", help="Skip verification gates (Phase 3)."),
+    no_verify: bool = typer.Option(False, "--no-verify", help="Skip verification gates."),
     config: Path = typer.Option(
         Path("configs/knobs.default.yaml"), "--config", help="Knobs config YAML."
     ),
 ) -> None:
     """Generate scenes, questions, twins, render, run gates, and write build dir."""
-    from evacfactory.pipeline import build_dataset
+    from evacfactory.pipeline import build
 
-    _ = (family, workers, no_twins, no_verify, config)
+    _ = config
     skill_list: list[SkillId] | None = None
     if skills:
         try:
@@ -53,10 +53,20 @@ def build_cmd(
             typer.echo(f"Invalid skill id: {exc}")
             raise typer.Exit(code=EXIT_BAD_ARGS) from exc
 
-    summary = build_dataset(base_seed=seed, n=n, tier=tier, out_dir=out, skills=skill_list)
+    rep = build(
+        family=family,
+        base_seed=seed,
+        n=n,
+        tier=tier,
+        out_dir=out,
+        workers=workers,
+        skills=skill_list,
+        no_twins=no_twins,
+        no_verify=no_verify,
+    )
     typer.echo(
-        f"build complete: scenes={summary['scenes']} items={summary['items']} "
-        f"rejections={summary['rejections']} out={summary['out_dir']}"
+        f"{rep.build_id}: {rep.n_scenes} scenes -> {rep.n_items} items (final) | "
+        f"rejections={rep.n_rejections} | {rep.wall_s:.2f}s"
     )
     raise typer.Exit(code=EXIT_OK)
 
@@ -64,11 +74,21 @@ def build_cmd(
 @app.command("verify")
 def verify_cmd(
     build: Path = typer.Option(..., "--build", help="Build directory to verify."),
-    sample: int | None = typer.Option(None, "--sample", help="Sample size for G04/G05."),
+    sample: int = typer.Option(0, "--sample", help="Sample size for G04/G05."),
     strict: bool = typer.Option(False, "--strict", help="Run all gates on all items."),
 ) -> None:
     """Offline re-verification of a build."""
-    _not_implemented("verify")
+    from evacfactory.pipeline import verify_build
+
+    rep = verify_build(build, sample=sample, strict=strict)
+    if not rep.passed:
+        typer.echo(
+            f"verify FAILED: manifest_errors={rep.manifest_errors} "
+            f"gate_failures={rep.gate_failures[:5]} oracle_disagreements={rep.oracle_disagreements[:5]}"
+        )
+        raise typer.Exit(code=EXIT_GATE_FAIL)
+    typer.echo(f"verify PASSED: {build}")
+    raise typer.Exit(code=EXIT_OK)
 
 
 @app.command("eval")
