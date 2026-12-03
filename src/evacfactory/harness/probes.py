@@ -74,14 +74,26 @@ def parse_probe(raw: str) -> ProbePred:
     if not isinstance(obj, dict):
         return ProbePred(set(), set(), set(), [], [], [])
 
-    raw_edges = [list(map(str, e)) for e in obj.get("connections", []) if isinstance(e, list) and len(e) == 2]
-    raw_blocked = [list(map(str, e)) for e in obj.get("blocked", []) if isinstance(e, list) and len(e) == 2]
+    raw_edges = [
+        list(map(str, e)) for e in obj.get("connections", []) if isinstance(e, list) and len(e) == 2
+    ]
+    raw_blocked = [
+        list(map(str, e)) for e in obj.get("blocked", []) if isinstance(e, list) and len(e) == 2
+    ]
     raw_exits = [e for e in obj.get("exits", []) if isinstance(e, dict)]
 
-    open_edges = {frozenset((_norm(e[0]), _norm(e[1]))) for e in raw_edges if _norm(e[0]) != _norm(e[1])}
-    blocked_edges = {frozenset((_norm(e[0]), _norm(e[1]))) for e in raw_blocked if _norm(e[0]) != _norm(e[1])}
+    open_edges = {
+        frozenset((_norm(e[0]), _norm(e[1]))) for e in raw_edges if _norm(e[0]) != _norm(e[1])
+    }
+    blocked_edges = {
+        frozenset((_norm(e[0]), _norm(e[1]))) for e in raw_blocked if _norm(e[0]) != _norm(e[1])
+    }
     exits = {
-        (_norm(str(e.get("label", ""))), _norm(str(e.get("attached_to", ""))), bool(e.get("blocked", False)))
+        (
+            _norm(str(e.get("label", ""))),
+            _norm(str(e.get("attached_to", ""))),
+            bool(e.get("blocked", False)),
+        )
         for e in raw_exits
     }
     return ProbePred(open_edges, blocked_edges, exits, raw_edges, raw_blocked, raw_exits)
@@ -169,12 +181,17 @@ async def run_probe(
         adp = (adapters or {}).get(mid) or build_adapter(mcfg)
         sem = asyncio.Semaphore(max(1, mcfg.concurrency))
 
-        async def _probe_one(it: Item, adp_ref: ModelAdapter = adp, mid_ref: str = mid) -> ProbeResult:
+        async def _probe_one(
+            it: Item,
+            adp_ref: ModelAdapter = adp,
+            mid_ref: str = mid,
+            sem_ref: asyncio.Semaphore = sem,
+        ) -> ProbeResult:
             sc = scenes[it.scene_id]
             truth = truth_graph(sc)
             img_p = build_dir / it.image_path
-            img_bytes = img_p.read_bytes() if img_p.exists() else b""
-            async with sem:
+            img_bytes = img_p.read_bytes() if it.image_path and img_p.is_file() else b""
+            async with sem_ref:
                 res = await adp_ref.answer(
                     system=prompts.system,
                     user_text=prompts.probe_graph,

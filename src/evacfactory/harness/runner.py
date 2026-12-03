@@ -144,8 +144,14 @@ async def ask_one(
         img_bytes = b""
         img_sha = "blind"
     else:
-        img_p = override_image_path or (build_dir / item.image_path if build_dir else Path(item.image_path))
-        img_bytes = img_p.read_bytes() if img_p.exists() else b""
+        img_p = override_image_path or (
+            build_dir / item.image_path if build_dir else Path(item.image_path)
+        )
+        img_bytes = (
+            img_p.read_bytes()
+            if (override_image_path or item.image_path) and img_p.is_file()
+            else b""
+        )
         img_sha = sha256_bytes(img_bytes) if override_image_path else item.image_sha256
 
     ckey = cache_key(
@@ -218,9 +224,7 @@ async def ask_one(
 
     adp = adapter or build_adapter(model_cfg)
     user_text = (
-        f"{built.user_text}\n[[item:{item.item_id}]]"
-        if adp.provider == "mock"
-        else built.user_text
+        f"{built.user_text}\n[[item:{item.item_id}]]" if adp.provider == "mock" else built.user_text
     )
     return await _execute_live_and_cache(
         adp=adp,
@@ -442,20 +446,27 @@ async def run_eval(
                 sem = asyncio.Semaphore(max(1, mcfg.concurrency))
                 limiter = AsyncLimiter(max(1, mcfg.rpm), 60.0)
 
-                async def _run_task(it: Item, rep_idx: int) -> None:
+                async def _run_task(
+                    it: Item,
+                    rep_idx: int,
+                    mcfg_ref: ModelEntry = mcfg,
+                    adp_ref: ModelAdapter = adp,
+                    sem_ref: asyncio.Semaphore = sem,
+                    lim_ref: AsyncLimiter = limiter,
+                ) -> None:
                     ns = f"{cache_ns}#{rep_idx}" if repeat > 1 else cache_ns
-                    if repeat == 1 and (it.item_id, mcfg.id, prompt) in done_keys:
+                    if repeat == 1 and (it.item_id, mcfg_ref.id, prompt) in done_keys:
                         return
-                    async with sem, limiter:
+                    async with sem_ref, lim_ref:
                         resp = await ask_one(
                             it,
-                            mcfg,
+                            mcfg_ref,
                             prompt,
                             mode="live",
                             run_id=run_id,
                             build_dir=build_dir,
                             cache=cache,
-                            adapter=adp,
+                            adapter=adp_ref,
                             budget=budget,
                             prompts=prompts,
                             baseline=baseline,
@@ -478,11 +489,7 @@ async def run_eval(
                             summary.errors += 1
                         summary.total_tokens += (resp.input_tokens or 0) + (resp.output_tokens or 0)
 
-                tasks = [
-                    _run_task(it, rep)
-                    for rep in range(1, repeat + 1)
-                    for it in sampled
-                ]
+                tasks = [_run_task(it, rep) for rep in range(1, repeat + 1) for it in sampled]
                 await asyncio.gather(*tasks)
             fh.flush()
     except BudgetExceeded:
