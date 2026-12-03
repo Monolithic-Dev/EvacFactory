@@ -1,11 +1,17 @@
 """EvacFactory Typer CLI (docs/api-spec.md §3)."""
 
 from pathlib import Path
-from typing import NoReturn
+from typing import Literal, NoReturn, cast
 
 import typer
 
-from evacfactory.core.constants import EXIT_BAD_ARGS, EXIT_GATE_FAIL, EXIT_OK
+from evacfactory.core.constants import (
+    EXIT_BAD_ARGS,
+    EXIT_BUDGET,
+    EXIT_GATE_FAIL,
+    EXIT_NO_CREDS,
+    EXIT_OK,
+)
 from evacfactory.core.schemas import SkillId
 
 app = typer.Typer(
@@ -77,7 +83,46 @@ def eval_cmd(
     dry_run: bool = typer.Option(False, "--dry-run", help="Print cost estimate and exit."),
 ) -> None:
     """Run models on items."""
-    _not_implemented("eval")
+    import asyncio
+
+    from evacfactory.harness.adapters.registry import MissingCredentials
+    from evacfactory.harness.budget import BudgetExceeded
+    from evacfactory.harness.runner import run_eval
+
+    if prompt not in ("p1", "p2", "p3"):
+        typer.echo(f"Invalid prompt variant: {prompt}")
+        raise typer.Exit(code=EXIT_BAD_ARGS)
+
+    model_list = [m.strip() for m in models.split(",") if m.strip()]
+    try:
+        summary = asyncio.run(
+            run_eval(
+                build,
+                model_list,
+                sample=sample,
+                prompt=cast(Literal["p1", "p2", "p3"], prompt),
+                run_id=run_id,
+                max_usd=max_usd,
+                resume=resume,
+                dry_run=dry_run,
+            )
+        )
+    except MissingCredentials as exc:
+        typer.echo(str(exc))
+        raise typer.Exit(code=EXIT_NO_CREDS) from exc
+    except BudgetExceeded as exc:
+        typer.echo(str(exc))
+        raise typer.Exit(code=EXIT_BUDGET) from exc
+
+    if dry_run:
+        typer.echo(f"dry-run estimate: {summary.estimates}")
+    else:
+        typer.echo(
+            f"eval complete: run_id={summary.run_id} calls={summary.calls} "
+            f"cache_hits={summary.cache_hits} format_failures={summary.format_failures} "
+            f"errors={summary.errors} usd={summary.spent_usd}"
+        )
+    raise typer.Exit(code=EXIT_OK)
 
 
 @app.command("probe")
@@ -88,7 +133,19 @@ def probe_cmd(
     run_id: str = typer.Option("r001p", "--run-id", help="Probe run identifier."),
 ) -> None:
     """Graph-extraction probe."""
-    _not_implemented("probe")
+    import asyncio
+
+    from evacfactory.harness.adapters.registry import MissingCredentials
+    from evacfactory.harness.probes import run_probe
+
+    model_list = [m.strip() for m in models.split(",") if m.strip()]
+    try:
+        results = asyncio.run(run_probe(build, model_list, sample=sample, run_id=run_id))
+    except MissingCredentials as exc:
+        typer.echo(str(exc))
+        raise typer.Exit(code=EXIT_NO_CREDS) from exc
+    typer.echo(f"probe complete: run_id={run_id} n={len(results)}")
+    raise typer.Exit(code=EXIT_OK)
 
 
 @app.command("analyze")
