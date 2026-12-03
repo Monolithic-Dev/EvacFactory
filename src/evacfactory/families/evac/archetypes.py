@@ -76,7 +76,35 @@ def cross(w: int, h: int, rng: Any) -> tuple[list[Rect], list[Rect]]:
     return corridors, free_rects
 
 
+def ring(w: int, h: int, rng: Any) -> tuple[list[Rect], list[Rect]]:
+    """Rectangular ring corridor wrapping an inner core, with 4 outer free rects."""
+    cw = int(rng.integers(CORRIDOR_WIDTH_CELLS[0], CORRIDOR_WIDTH_CELLS[1] + 1))
+    ch = int(rng.integers(CORRIDOR_WIDTH_CELLS[0], CORRIDOR_WIDTH_CELLS[1] + 1))
+    margin_x = max(MIN_ROOM_CELLS, w // 4)
+    margin_y = max(MIN_ROOM_CELLS, h // 4)
+    ix0, iy0 = margin_x, margin_y
+    ix1, iy1 = w - margin_x, h - margin_y
+    if ix1 - ix0 < MIN_ROOM_CELLS + 2 * cw or iy1 - iy0 < MIN_ROOM_CELLS + 2 * ch:
+        return double_loaded(w, h, rng)
+
+    corridors = [
+        Rect(ix0, iy0, ix1, iy0 + ch),  # top ring
+        Rect(ix0, iy1 - ch, ix1, iy1),  # bottom ring
+        Rect(ix0, iy0 + ch, ix0 + cw, iy1 - ch),  # left ring
+        Rect(ix1 - cw, iy0 + ch, ix1, iy1 - ch),  # right ring
+    ]
+    free_rects = [
+        Rect(ix0 + cw, iy0 + ch, ix1 - cw, iy1 - ch),  # core
+        Rect(0, 0, w, iy0),  # outer top
+        Rect(0, iy1, w, h),  # outer bottom
+        Rect(0, iy0, ix0, iy1),  # outer left
+        Rect(ix1, iy0, w, iy1),  # outer right
+    ]
+    return corridors, free_rects
+
+
 ARCHETYPES: dict[str, Callable[[int, int, Any], tuple[list[Rect], list[Rect]]]] = {
     "double_loaded": double_loaded,
     "cross": cross,
+    "ring": ring,
 }
