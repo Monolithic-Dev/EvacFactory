@@ -25,9 +25,16 @@ from evacfactory.families.evac.oracle.graph import euclid_nearest_exit, exit_dis
 from evacfactory.families.evac.questions.base import BaseSkill, margin_ok
 from evacfactory.families.evac.questions.sk01_reachability import Sk01Reachability
 from evacfactory.families.evac.questions.sk02_nearest_exit import Sk02NearestExit
+from evacfactory.families.evac.questions.sk03_distance import Sk03Distance
 from evacfactory.families.evac.questions.sk04_cutoff_set import Sk04CutoffSet
+from evacfactory.families.evac.questions.sk05_bottleneck import Sk05Bottleneck
 from evacfactory.families.evac.questions.sk06_persona_route import Sk06PersonaRoute
 from evacfactory.families.evac.questions.sk07_hazard_route import Sk07HazardRoute
+from evacfactory.families.evac.questions.sk08_orientation import Sk08Orientation
+from evacfactory.families.evac.questions.sk09_legend_count import Sk09LegendCount
+from evacfactory.families.evac.questions.sk10_counterfactual import Sk10Counterfactual
+from evacfactory.families.evac.questions.sk11_second_nearest import Sk11SecondNearest
+from evacfactory.families.evac.questions.sk12_route_verify import Sk12RouteVerify
 
 TIER0_SKILLS: dict[SkillId, BaseSkill] = {
     SkillId.SK01_REACHABILITY: Sk01Reachability(),
@@ -35,6 +42,17 @@ TIER0_SKILLS: dict[SkillId, BaseSkill] = {
     SkillId.SK04_CUTOFF_SET: Sk04CutoffSet(),
     SkillId.SK06_PERSONA_ROUTE: Sk06PersonaRoute(),
     SkillId.SK07_HAZARD_ROUTE: Sk07HazardRoute(),
+}
+
+ALL_SKILLS: dict[SkillId, BaseSkill] = {
+    **TIER0_SKILLS,
+    SkillId.SK03_DISTANCE: Sk03Distance(),
+    SkillId.SK05_BOTTLENECK: Sk05Bottleneck(),
+    SkillId.SK08_ORIENTATION: Sk08Orientation(),
+    SkillId.SK09_LEGEND_COUNT: Sk09LegendCount(),
+    SkillId.SK10_COUNTERFACTUAL: Sk10Counterfactual(),
+    SkillId.SK11_SECOND_NEAREST: Sk11SecondNearest(),
+    SkillId.SK12_ROUTE_VERIFY: Sk12RouteVerify(),
 }
 
 
@@ -113,9 +131,9 @@ class Sampler:
 
 def plan_skills(scene: SceneSpec, rng: Any, tier: int = 0) -> list[SkillId]:
     """Select 2-4 compatible skills for `scene`."""
-    _ = tier
+    pool = TIER0_SKILLS if tier == 0 else ALL_SKILLS
     compat: list[SkillId] = []
-    for sid, skill in TIER0_SKILLS.items():
+    for sid, skill in pool.items():
         if not skill.preconditions(scene):
             compat.append(sid)
     if len(compat) <= 4:
