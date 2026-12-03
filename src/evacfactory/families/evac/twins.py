@@ -59,7 +59,11 @@ def _clone_item(
             "answer": answer,
             "answer_aux": answer_aux if answer_aux is not None else dict(orig.answer_aux),
             "evidence": orig.evidence.model_copy(
-                update={"elements": evidence_elems if evidence_elems is not None else orig.evidence.elements}
+                update={
+                    "elements": evidence_elems
+                    if evidence_elems is not None
+                    else orig.evidence.elements
+                }
             ),
             "oracle": orig.oracle.model_copy(update={"o1_answer": answer}),
         }
@@ -89,7 +93,11 @@ def make_flip(
         for d in sorted(scene.doors, key=lambda x: x.id):
             if d.kind == "opening":
                 continue
-            edits.append(Edit(type="toggle_blocked", target_id=d.id, from_val=d.blocked, to_val=not d.blocked))
+            edits.append(
+                Edit(
+                    type="toggle_blocked", target_id=d.id, from_val=d.blocked, to_val=not d.blocked
+                )
+            )
 
     for ed in edits:
         ts = apply_edit(scene, ed, variant=Variant.FLIP, qidx=qidx)
@@ -100,7 +108,14 @@ def make_flip(
             return TwinResult(
                 variant=Variant.FLIP,
                 scene=ts,
-                item=_clone_item(orig, ts, Variant.FLIP, new_gold.answer, new_gold.answer_aux, new_gold.evidence.elements),
+                item=_clone_item(
+                    orig,
+                    ts,
+                    Variant.FLIP,
+                    new_gold.answer,
+                    new_gold.answer_aux,
+                    new_gold.evidence.elements,
+                ),
             )
     return None
 
