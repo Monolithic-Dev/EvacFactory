@@ -24,11 +24,10 @@ demo:
 	uv run evacfactory serve --build data/samples --mode replay --port 8000
 
 verify:
-	uv run evacfactory build --seed $(SEED) --n $(N) --out /tmp/evac_verify
-	uv run evacfactory verify --build /tmp/evac_verify
+	uv run python -c "import tempfile, shutil, subprocess; d=tempfile.mkdtemp(); subprocess.check_call(['uv','run','evacfactory','build','--seed','$(SEED)','--n','$(N)','--tier','0','--out',d]); subprocess.check_call(['uv','run','evacfactory','verify','--build',d,'--strict']); shutil.rmtree(d, ignore_errors=True)"
 
 generate:
-	uv run evacfactory build --seed $(SEED) --n $(N) --out $(BUILD_DIR)
+	uv run evacfactory build --family evac --seed $(SEED) --n $(N) --tier 1 --out data/builds/b$(SEED)-t1
 
 eval:
 	uv run evacfactory eval --build $(BUILD_DIR) --models $(MODEL) --run-id $(RUN_ID)

@@ -5,7 +5,7 @@ from typing import Literal
 
 __version__ = "0.1.0"
 SCHEMA_VERSION: Literal["1.0"] = "1.0"
-SCHEMA_STATUS = "v0.9-draft"
+SCHEMA_STATUS = "v1.0"
 
 
 def git_short_hash() -> str:
