@@ -48,7 +48,9 @@ def test_sk08_exactly_one_exit_on_side() -> None:
 
 def test_sk09_exact_count() -> None:
     scene = sample_scene(7, 1, knobs=EvacKnobs(n_rooms=10, n_extinguishers=3))
-    scene.markers.append(Marker(id="M99", kind=MarkerKind.EXTINGUISHER, room_id=scene.rooms[0].id, x=2.5, y=2.5))
+    scene.markers.append(
+        Marker(id="M99", kind=MarkerKind.EXTINGUISHER, room_id=scene.rooms[0].id, x=2.5, y=2.5)
+    )
     sk = Sk09LegendCount()
     q = sk.build_question(scene, np.random.default_rng(1))
     gold = sk.solve(scene, q)
