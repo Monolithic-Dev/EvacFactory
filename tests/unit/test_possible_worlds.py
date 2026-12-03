@@ -22,4 +22,4 @@ def test_decisive_vs_irrelevant_door() -> None:
             assert len(answers_across_states(sk, scene, q, decs[0])) > 1
             assert len(answers_across_states(sk, scene, q, irrels[0])) == 1
             return
-    assert False, "Expected at least one scene with decisive and irrelevant doors"
+    raise AssertionError("Expected at least one scene with decisive and irrelevant doors")
