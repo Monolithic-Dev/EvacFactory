@@ -87,7 +87,8 @@ def test_eval_with_mock_and_replay_and_probe(tmp_path: Path) -> None:
 
     # 4. ReplayStore serves ask_one in replay mode
     store = ReplayStore(runs_root)
-    rep = asyncio.run(ask_one(items[0], mc.models[0], "p1", mode="replay", replay_store=store))
+    sampled_item = next(it for it in items if it.item_id == resps[0].item_id)
+    rep = asyncio.run(ask_one(sampled_item, mc.models[0], "p1", mode="replay", replay_store=store))
     assert rep.source == "replay"
 
     # 5. Probe runs cleanly

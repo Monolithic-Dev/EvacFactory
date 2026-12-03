@@ -105,7 +105,9 @@ def _det_ts(scene_id: str) -> str:
     return f"det:{scene_id}"
 
 
-def _route_polyline_px(scene: SceneSpec, item: Item, meta: RenderMeta) -> list[tuple[int, int]] | None:
+def _route_polyline_px(
+    scene: SceneSpec, item: Item, meta: RenderMeta
+) -> list[tuple[int, int]] | None:
     if item.skill_id not in (
         SkillId.SK01_REACHABILITY,
         SkillId.SK02_NEAREST_EXIT,
@@ -345,7 +347,9 @@ def generate_items(
                 )
                 continue
 
-        chosen_skills = skills if skills is not None else plan_skills(scene, streams.questions, tier=tier)
+        chosen_skills = (
+            skills if skills is not None else plan_skills(scene, streams.questions, tier=tier)
+        )
         items: list[Item] = []
         rejections: list[Rejection] = []
         for qidx, sid in enumerate(chosen_skills, start=1):
@@ -511,8 +515,16 @@ def build(
     build_gate_res: dict[str, GateResult] = {}
     if not no_verify and items:
         build_gate_res = run_build_gates(items, scenes_by_id, out_dir)
-        funnel["G09"] = len(items) if build_gate_res.get("G09_dedup", GateResult(gate="G09_dedup", passed=True)).passed else 0
-        funnel["G08"] = len(items) if build_gate_res.get("G08_balance", GateResult(gate="G08_balance", passed=True)).passed else 0
+        funnel["G09"] = (
+            len(items)
+            if build_gate_res.get("G09_dedup", GateResult(gate="G09_dedup", passed=True)).passed
+            else 0
+        )
+        funnel["G08"] = (
+            len(items)
+            if build_gate_res.get("G08_balance", GateResult(gate="G08_balance", passed=True)).passed
+            else 0
+        )
     funnel["final"] = len(items)
 
     write_jsonl(out_dir / "scenes.jsonl", scenes)
@@ -552,7 +564,9 @@ def verify_build(
     """Offline verification of MANIFEST hashes, gates, Oracle 1/2, and baselines."""
     manifest_p = build_dir / "MANIFEST.json"
     if not manifest_p.exists():
-        return VerifyReport(build_dir=build_dir, passed=False, manifest_errors=["MANIFEST.json missing"])
+        return VerifyReport(
+            build_dir=build_dir, passed=False, manifest_errors=["MANIFEST.json missing"]
+        )
 
     manifest = json.loads(manifest_p.read_text(encoding="utf-8"))
     manifest_errors: list[str] = []
@@ -576,10 +590,16 @@ def verify_build(
     for idx, it in enumerate(items):
         sc = scenes_by_id.get(it.scene_id)
         if sc is None:
-            gate_failures.append({"item_id": it.item_id, "gate": "G01_schema", "reason": "missing_scene"})
+            gate_failures.append(
+                {"item_id": it.item_id, "gate": "G01_schema", "reason": "missing_scene"}
+            )
             continue
         meta_p = build_dir / "render_meta" / f"{it.image_sha256}.json"
-        meta = RenderMeta.model_validate_json(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else None
+        meta = (
+            RenderMeta.model_validate_json(meta_p.read_text(encoding="utf-8"))
+            if meta_p.exists()
+            else None
+        )
         ctx = GateContext(
             scene=sc,
             item=it,
@@ -590,12 +610,16 @@ def verify_build(
         for gate in (G01, G03, G06, G07):
             r = gate.check(ctx)
             if not r.passed:
-                gate_failures.append({"item_id": it.item_id, "gate": gate.gate_id, "reason": r.reason_code})
+                gate_failures.append(
+                    {"item_id": it.item_id, "gate": gate.gate_id, "reason": r.reason_code}
+                )
         if strict or (sample > 0 and idx < sample):
             for gate in (G04, G05):
                 r = gate.check(ctx)
                 if not r.passed:
-                    gate_failures.append({"item_id": it.item_id, "gate": gate.gate_id, "reason": r.reason_code})
+                    gate_failures.append(
+                        {"item_id": it.item_id, "gate": gate.gate_id, "reason": r.reason_code}
+                    )
 
         if meta is not None:
             a2, _ = o2.answer_for_item(it, sc, meta)
@@ -607,7 +631,9 @@ def verify_build(
     for bg in (G09, G12):
         br = bg.check(b_ctx)
         if not br.passed:
-            gate_failures.append({"item_id": "<build>", "gate": bg.gate_id, "reason": br.reason_code})
+            gate_failures.append(
+                {"item_id": "<build>", "gate": bg.gate_id, "reason": br.reason_code}
+            )
 
     baselines = {
         "B03": eval_b03(items, scenes_by_id),

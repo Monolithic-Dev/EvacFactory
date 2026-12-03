@@ -55,6 +55,7 @@ packages = ["src/evacfactory"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-q"
 markers = ["slow: marks slow fuzz tests"]
 
