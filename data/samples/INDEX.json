@@ -1,0 +1,32 @@
+{
+  "item_ids": [
+    "evac-s0007-n0003-q01-orig",
+    "evac-s0007-n0000-q01-orig",
+    "evac-s0007-n0000-q02-orig",
+    "evac-s0007-n0009-q02-orig",
+    "evac-s0007-n0008-q02-orig",
+    "evac-s0007-n0007-q03-orig",
+    "evac-s0007-n0003-q03-orig",
+    "evac-s0007-n0007-q04-orig",
+    "evac-s0007-n0005-q04-orig",
+    "evac-s0007-n0006-q04-orig",
+    "evac-s0007-n0008-q01-orig",
+    "evac-s0007-n0001-q01-orig",
+    "evac-s0007-n0001-q02-orig",
+    "evac-s0007-n0007-q02-orig",
+    "evac-s0007-n0002-q03-orig",
+    "evac-s0007-n0009-q03-orig",
+    "evac-s0007-n0005-q03-orig",
+    "evac-s0007-n0009-q04-orig",
+    "evac-s0007-n0008-q04-orig",
+    "evac-s0007-n0005-q01-orig",
+    "evac-s0007-n0007-q01-orig",
+    "evac-s0007-n0006-q02-orig",
+    "evac-s0007-n0001-q04-orig",
+    "evac-s0007-n0003-q04-orig"
+  ],
+  "n_items": 24,
+  "n_requested": 24,
+  "n_scenes": 9,
+  "seed": 123
+}
