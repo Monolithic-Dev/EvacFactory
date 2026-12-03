@@ -27,9 +27,16 @@ def run_shortcut_audit(
     res = train_and_eval(train_build, test_build)
     b_dir = ensure_dir(test_build / "baselines")
     for name, data in res.items():
-        (b_dir / f"{name}.json").write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+        (b_dir / f"{name}.json").write_text(
+            json.dumps(data, indent=2, sort_keys=True), encoding="utf-8"
+        )
 
-    lines = ["# Shortcut Audit Report", "", "| Baseline | n | Overall Acc | Any Leak? |", "|---|---:|---:|---|"]
+    lines = [
+        "# Shortcut Audit Report",
+        "",
+        "| Baseline | n | Overall Acc | Any Leak? |",
+        "|---|---:|---:|---|",
+    ]
     any_leak = False
     for name, data in sorted(res.items()):
         any_leak = any_leak or bool(data["any_leak"])

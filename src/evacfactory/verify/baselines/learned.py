@@ -36,7 +36,9 @@ def _image_features(build_dir: Path, image_path: str) -> np.ndarray:
     img = Image.open(build_dir / image_path).convert("RGB")
     gray = np.asarray(img.convert("L").resize((16, 16)), dtype=np.float32).flatten() / 255.0
     rgb = np.asarray(img.resize((32, 32)), dtype=np.float32)
-    hist_parts = [np.histogram(rgb[:, :, c], bins=8, range=(0, 256))[0].astype(np.float32) for c in range(3)]
+    hist_parts = [
+        np.histogram(rgb[:, :, c], bins=8, range=(0, 256))[0].astype(np.float32) for c in range(3)
+    ]
     hist = np.concatenate(hist_parts)
     hist /= max(1.0, float(hist.sum()))
     return np.concatenate([gray, hist])
@@ -125,6 +127,8 @@ def train_and_eval(train_build: Path, test_build: Path) -> dict[str, dict[str, A
         raise ValueError(f"Scene overlap between train and test builds: {sorted(overlap)[:5]}")
 
     return {
-        mode: _eval_skill_classifier(tr_items, te_items, tr_scenes, te_scenes, train_build, test_build, mode)
+        mode: _eval_skill_classifier(
+            tr_items, te_items, tr_scenes, te_scenes, train_build, test_build, mode
+        )
         for mode in ("B05_learned_text", "B06_learned_meta", "B07_learned_imagestats")
     }

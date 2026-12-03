@@ -89,13 +89,19 @@ def solve(
     p = params or {}
     if structure.unknown:
         # Possible worlds over unknown (patched) elements
-        return ANS_CBD if skill_id in (
-            SkillId.SK01_REACHABILITY,
-            SkillId.SK02_NEAREST_EXIT,
-            SkillId.SK06_PERSONA_ROUTE,
-            SkillId.SK07_HAZARD_ROUTE,
-            SkillId.SK10_COUNTERFACTUAL,
-            SkillId.SK11_SECOND_NEAREST,
-        ) and p.get("is_abl", False) else _solve_single(structure, skill_id, persona, p)
+        return (
+            ANS_CBD
+            if skill_id
+            in (
+                SkillId.SK01_REACHABILITY,
+                SkillId.SK02_NEAREST_EXIT,
+                SkillId.SK06_PERSONA_ROUTE,
+                SkillId.SK07_HAZARD_ROUTE,
+                SkillId.SK10_COUNTERFACTUAL,
+                SkillId.SK11_SECOND_NEAREST,
+            )
+            and p.get("is_abl", False)
+            else _solve_single(structure, skill_id, persona, p)
+        )
 
     return _solve_single(structure, skill_id, persona, p)
