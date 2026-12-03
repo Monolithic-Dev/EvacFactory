@@ -151,17 +151,17 @@ class EvacPlugin(Plugin):
         )
 
     def skills(self) -> list[Skill]:
-        from evacfactory.families.evac.sampler import TIER0_SKILLS
+        from evacfactory.families.evac.sampler import ALL_SKILLS
 
-        return list(TIER0_SKILLS.values())
+        return list(ALL_SKILLS.values())
 
     def edits(self) -> Any:
         return None
 
     def oracle1(self, scene: Any, question: Question) -> Gold:
-        from evacfactory.families.evac.sampler import TIER0_SKILLS
+        from evacfactory.families.evac.sampler import ALL_SKILLS
 
-        skill = TIER0_SKILLS[question.skill_id]
+        skill = ALL_SKILLS[question.skill_id]
         return skill.solve(scene, question)
 
     def oracle2_factory(self) -> Oracle2 | None:
