@@ -19,7 +19,12 @@ from evacfactory.core.schemas import (
     Severity,
     SkillId,
 )
-from evacfactory.families.evac.oracle.graph import Overrides, best_route, exit_distances, route_rooms
+from evacfactory.families.evac.oracle.graph import (
+    Overrides,
+    best_route,
+    exit_distances,
+    route_rooms,
+)
 from evacfactory.families.evac.questions.base import BaseSkill
 from evacfactory.families.evac.questions.paraphrase import render_question
 
@@ -87,7 +92,11 @@ class Sk10Counterfactual(BaseSkill):
         if not finite:
             return Gold(
                 answer=ANS_NO_EXIT,
-                answer_aux={"target_room_id": target.id, "unedited_gold": unedited.answer, "route_rooms": 0},
+                answer_aux={
+                    "target_room_id": target.id,
+                    "unedited_gold": unedited.answer,
+                    "route_rooms": 0,
+                },
                 evidence=Evidence(elements=[target.id], min_visibility=1.0),
             )
         finite.sort(key=lambda x: (x[0], x[1]))
@@ -103,7 +112,9 @@ class Sk10Counterfactual(BaseSkill):
                 "unedited_gold": unedited.answer,
                 "optimal_length_m": round(best_d, 1),
                 "route_rooms": len(ev),
-                "all_distances": {k: (round(v, 3) if math.isfinite(v) else None) for k, v in dists.items()},
+                "all_distances": {
+                    k: (round(v, 3) if math.isfinite(v) else None) for k, v in dists.items()
+                },
             },
             evidence=Evidence(elements=ev, min_visibility=1.0),
         )

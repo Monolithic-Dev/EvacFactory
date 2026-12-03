@@ -43,7 +43,8 @@ class Sk12RouteVerify(BaseSkill):
         valid_exits = [
             lbl
             for lbl, d in sorted(dists.items())
-            if math.isfinite(d) and len(route_rooms(scene, best_route(scene, self.persona, lbl))) >= 3
+            if math.isfinite(d)
+            and len(route_rooms(scene, best_route(scene, self.persona, lbl))) >= 3
         ]
         chosen = valid_exits[int(rng.integers(0, len(valid_exits)))]
         return Question(
@@ -70,7 +71,12 @@ class Sk12RouteVerify(BaseSkill):
         opt_m = round(dists.get(ex, 0.0), 1)
         return Gold(
             answer=route_gold,
-            answer_aux={"exit": ex, "route_gold": route_gold, "optimal_length_m": opt_m, "route_rooms": len(r_ids)},
+            answer_aux={
+                "exit": ex,
+                "route_gold": route_gold,
+                "optimal_length_m": opt_m,
+                "route_rooms": len(r_ids),
+            },
             evidence=Evidence(elements=self.evidence_for_route(scene, dp), min_visibility=1.0),
         )
 
