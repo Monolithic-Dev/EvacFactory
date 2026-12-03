@@ -1,0 +1,51 @@
+"""Oracle 2 public entry point (implements core.plugin.Oracle2)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from evacfactory.core.plugin import Oracle2
+from evacfactory.core.schemas import Item, Question, RenderMeta, SceneSpec
+from evacfactory.core.version import git_short_hash
+from evacfactory.verify.oracle2.extract import Structure, extract_structure
+from evacfactory.verify.oracle2.idbuffer import ElementIndex, rasterize
+from evacfactory.verify.oracle2.solve2 import solve as solve_px
+
+
+class Oracle2Impl(Oracle2):
+    """Pixel-derived Oracle 2 implementation."""
+
+    def extract_for_scene(self, scene: SceneSpec, render_meta: RenderMeta) -> Structure:
+        origin = (render_meta.plan_origin_px[0], render_meta.plan_origin_px[1])
+        size = (render_meta.width_px, render_meta.height_px)
+        idbuf, flags = rasterize(scene, render_meta.px_per_cell, origin, size)
+        elem_idx = ElementIndex.from_scene(scene)
+        return extract_structure(idbuf, flags, render_meta.px_per_cell, elem_idx)
+
+    def solve(
+        self,
+        idbuf: Any,
+        flags: Any,
+        render_meta: RenderMeta,
+        question: Question,
+    ) -> Any:
+        raise NotImplementedError("Use answer_for_item(item, scene, render_meta) for full context")
+
+    def answer_for_item(
+        self,
+        item: Item,
+        scene: SceneSpec,
+        render_meta: RenderMeta,
+    ) -> tuple[Any, str]:
+        structure = self.extract_for_item(scene, render_meta)
+        labels_by_room = {r.id: r.label for r in scene.rooms}
+        ans = solve_px(
+            structure,
+            item.skill_id,
+            item.persona,
+            params={"labels_by_room": labels_by_room},
+        )
+        return ans, git_short_hash()
+
+    def extract_for_item(self, scene: SceneSpec, render_meta: RenderMeta) -> Structure:
+        return self.extract_for_scene(scene, render_meta)
