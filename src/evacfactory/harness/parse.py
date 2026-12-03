@@ -73,16 +73,25 @@ def parse_answer(
         if not isinstance(ans, str) or not ans.strip():
             return ParseResult(parsed=None, ok=False, reason="wrong_type")
     elif answer_type == AnswerType.NUMBER:
-        if isinstance(ans, bool) or not isinstance(ans, (int, float)) or not math.isfinite(float(ans)):
+        if (
+            isinstance(ans, bool)
+            or not isinstance(ans, (int, float))
+            or not math.isfinite(float(ans))
+        ):
             return ParseResult(parsed=None, ok=False, reason="wrong_type")
         ans = float(ans)
-    elif answer_type in (AnswerType.SET, AnswerType.ROUTE):
-        if not isinstance(ans, list) or not all(isinstance(x, str) for x in ans):
-            return ParseResult(parsed=None, ok=False, reason="wrong_type")
+    elif answer_type in (AnswerType.SET, AnswerType.ROUTE) and (
+        not isinstance(ans, list) or not all(isinstance(x, str) for x in ans)
+    ):
+        return ParseResult(parsed=None, ok=False, reason="wrong_type")
 
     conf = obj.get("confidence")
     if conf is not None:
-        if isinstance(conf, bool) or not isinstance(conf, (int, float)) or not math.isfinite(float(conf)):
+        if (
+            isinstance(conf, bool)
+            or not isinstance(conf, (int, float))
+            or not math.isfinite(float(conf))
+        ):
             conf = None
         else:
             conf = max(0.0, min(1.0, float(conf)))
