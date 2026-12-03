@@ -42,14 +42,11 @@ class G04Visibility(Gate):
         elem_idx = ElementIndex.from_scene(ctx.scene)
         idx_ch = (idbuf[:, :, 1].astype(np.int32) << 8) | idbuf[:, :, 2].astype(np.int32)
 
-        # Build occlusion mask from label_boxes + clutter_boxes
-        occluded = np.zeros((size[1], size[0]), dtype=bool)
-        for lb in ctx.render_meta.label_boxes:
-            x0, y0, x1, y1 = lb.bbox_px
-            occluded[max(0, y0) : min(size[1], y1), max(0, x0) : min(size[0], x1)] = True
+        # Build occlusion mask from clutter_boxes and other elements' label_boxes
+        clutter_occ = np.zeros((size[1], size[0]), dtype=bool)
         for cb in ctx.render_meta.clutter_boxes:
             x0, y0, x1, y1 = cb
-            occluded[max(0, y0) : min(size[1], y1), max(0, x0) : min(size[0], x1)] = True
+            clutter_occ[max(0, y0) : min(size[1], y1), max(0, x0) : min(size[0], x1)] = True
 
         vis_map: dict[str, float] = {}
         min_vis = 1.0
@@ -63,6 +60,12 @@ class G04Visibility(Gate):
             if total_px == 0:
                 vf = 0.0
             else:
+                occluded = clutter_occ.copy()
+                for lb in ctx.render_meta.label_boxes:
+                    if lb.element_id == el.id:
+                        continue
+                    x0, y0, x1, y1 = lb.bbox_px
+                    occluded[max(0, y0) : min(size[1], y1), max(0, x0) : min(size[0], x1)] = True
                 vis_px = int(np.sum(emask & ~occluded))
                 vf = round(vis_px / float(total_px), 3)
             el.visible_frac = vf

@@ -142,12 +142,6 @@ def build_group(
         return None, "PRECOND_FAIL"
 
     working_scene = scene
-    if skill.skill_id == SkillId.SK01_REACHABILITY:
-        cls_counts = sampler.counts[SkillId.SK01_REACHABILITY]
-        if cls_counts.get("Yes", 0) > cls_counts.get("No", 0):
-            forced = skill.force_answer(scene, "No", rng)
-            if forced is not None:
-                working_scene = forced
 
     question = skill.build_question(working_scene, rng)
     gold = skill.solve(working_scene, question)
