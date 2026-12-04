@@ -49,7 +49,7 @@ def generate_tables(
     """Generate T1..T6 CSV and Markdown tables from DuckDB + build baselines."""
     con = duckdb.connect(str(db_path), read_only=True)
     try:
-        scores_df = con.execute("SELECT * FROM scores").df()
+        scores_df = con.execute("SELECT * FROM v_scored").df()
         primary_df = con.execute("SELECT * FROM v_primary_scores").df()
         items_df = con.execute("SELECT * FROM items").df()
         resp_df = con.execute("SELECT * FROM responses").df()

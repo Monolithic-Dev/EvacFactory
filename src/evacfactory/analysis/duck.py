@@ -105,8 +105,7 @@ def build_duckdb(
         for rj in iter_jsonl(rej_path, model=Rejection):
             rej_rows.append(
                 {
-                    "scene_id": rj.scene_id or "",
-                    "item_id": rj.item_id or "",
+                    "record_id": rj.record_id,
                     "gate": rj.gate,
                     "reason_code": rj.reason_code,
                 }
@@ -240,7 +239,7 @@ def build_duckdb(
         probe_rows,
         columns=["run_id", "item_id", "model_id", "edge_f1", "graph_exact", "wall_f1"],
     )
-    rejections_df = pd.DataFrame(rej_rows, columns=["scene_id", "item_id", "gate", "reason_code"])
+    rejections_df = pd.DataFrame(rej_rows, columns=["record_id", "gate", "reason_code"])
     gates_df = pd.DataFrame(gate_rows, columns=["item_id", "gate", "passed", "reason_code"])
 
     con = duckdb.connect(str(out))
@@ -261,19 +260,26 @@ def build_duckdb(
 
         con.execute(
             """
+            CREATE VIEW v_scored AS
+                SELECT s.*
+                FROM scores s
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM responses r
+                    WHERE r.run_id = s.run_id AND r.item_id = s.item_id
+                      AND r.model_id = s.model_id AND r.prompt_variant = s.prompt_variant
+                      AND r.error <> ''
+                )
+            """
+        )
+        con.execute(
+            """
             CREATE VIEW v_primary_scores AS
             WITH eligible AS (
                 SELECT s.*
-                FROM scores s
+                FROM v_scored s
                 JOIN items i ON i.item_id = s.item_id
                 WHERE i.eligible = TRUE
                   AND s.prompt_variant = 'p1'
-                  AND NOT EXISTS (
-                      SELECT 1 FROM responses r
-                      WHERE r.run_id = s.run_id AND r.item_id = s.item_id
-                        AND r.model_id = s.model_id AND r.prompt_variant = s.prompt_variant
-                        AND r.error <> ''
-                  )
             ), single_run AS (
                 SELECT model_id FROM eligible
                 GROUP BY model_id

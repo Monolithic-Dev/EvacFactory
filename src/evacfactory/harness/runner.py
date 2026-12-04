@@ -521,7 +521,7 @@ async def run_eval(
     scores: list[Score] = []
     for resp in all_responses:
         it = item_lookup.get(resp.item_id)
-        if it is None:
+        if it is None or resp.error:
             continue
         scores.append(score_response(it, scenes_by_id.get(it.scene_id), resp))
     write_scores(scores, run_dir / "scores.parquet")
