@@ -71,7 +71,7 @@ def build_card(
         for vset in by_group_vars.values():
             if {"orig", "flip", "dist", "abl", "abl_ctrl"}.issubset(vset):
                 n_quartets += 1
-            elif {"orig", "flip", "dist"}.issubset(vset) and "abl" not in vset:
+            elif vset == {"orig", "flip", "dist"}:
                 n_triples += 1
 
     # Baselines

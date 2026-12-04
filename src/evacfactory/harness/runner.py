@@ -16,7 +16,7 @@ from aiolimiter import AsyncLimiter
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 
 from evacfactory.core.config import ModelEntry, ModelsConfig, load_models_config
-from evacfactory.core.hashing import canonical_json, sha256_bytes
+from evacfactory.core.hashing import canonical_json, sha256_bytes, sha256_file
 from evacfactory.core.io import ensure_dir, iter_jsonl, read_jsonl
 from evacfactory.core.schemas import Item, Response, SceneSpec, Score
 from evacfactory.core.version import git_short_hash
@@ -44,12 +44,7 @@ class RunSummary:
     estimates: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
-def _stratified_sample(items: list[Item], sample: int, rng: np.random.Generator) -> list[Item]:
-    if sample <= 0 or sample >= len(items):
-        out = list(items)
-        perm = rng.permutation(len(out))
-        return [out[int(i)] for i in perm]
-
+def _stratified_order(items: list[Item], rng: np.random.Generator) -> list[Item]:
     buckets: dict[tuple[str, str], list[Item]] = defaultdict(list)
     for it in items:
         buckets[(it.skill_id.value, it.difficulty.band.value)].append(it)
@@ -61,17 +56,33 @@ def _stratified_sample(items: list[Item], sample: int, rng: np.random.Generator)
 
     chosen: list[Item] = []
     ptrs = {k: 0 for k in keys}
-    while len(chosen) < sample:
+    while len(chosen) < len(items):
         progressed = False
         for k in keys:
             if ptrs[k] < len(buckets[k]):
                 chosen.append(buckets[k][ptrs[k]])
                 ptrs[k] += 1
                 progressed = True
-                if len(chosen) >= sample:
-                    break
         if not progressed:
             break
+    return chosen
+
+
+def _sample_groups(items: list[Item], sample: int, rng: np.random.Generator) -> list[Item]:
+    groups: dict[str, list[Item]] = defaultdict(list)
+    for item in items:
+        groups[item.group_id].append(item)
+    representatives = [
+        next((i for i in group if i.variant.value == "orig"), group[0]) for group in groups.values()
+    ]
+    ordered = _stratified_order(representatives, rng)
+    chosen: list[Item] = []
+    for item in ordered:
+        group = groups[item.group_id]
+        if sample <= 0 or len(chosen) + len(group) <= sample:
+            chosen.extend(group)
+    if items and not chosen:
+        raise ValueError("Sample limit is smaller than every question group")
     return chosen
 
 
@@ -379,9 +390,9 @@ async def run_eval(
     )
     scenes_by_id = {s.scene_id: s for s in scenes_list}
 
-    run_seed = seed if seed is not None else (abs(hash(run_id)) % (2**31))
+    run_seed = seed if seed is not None else int(sha256_bytes(run_id.encode())[:8], 16)
     rng = np.random.default_rng(run_seed)
-    sampled = _stratified_sample(items, sample, rng)
+    sampled = _sample_groups(items, sample, rng)
 
     summary = RunSummary(run_id=run_id, dry_run=dry_run)
     for mcfg in selected_cfgs:
@@ -404,19 +415,6 @@ async def run_eval(
     resp_path = run_dir / "responses.jsonl"
     prompts = load_prompts()
 
-    # Load existing responses for resume
-    done_keys: set[tuple[str, str, str]] = set()
-    existing_responses: list[Response] = []
-    if resume and resp_path.exists():
-        for r in iter_jsonl(resp_path, model=Response):
-            existing_responses.append(r)
-            done_keys.add((r.item_id, r.model_id, r.prompt_variant))
-
-    cache = LLMCache(cache_path)
-    budget = BudgetGuard(max_usd=max_usd)
-    item_lookup = {it.item_id: it for it in sampled}
-
-    # Write run_config.json
     run_cfg = {
         "run_id": run_id,
         "models": [m.id for m in selected_cfgs],
@@ -426,21 +424,41 @@ async def run_eval(
             prompt: sha256_bytes(prompts.variant_text(prompt).encode("utf-8")),
         },
         "sample": len(sampled),
+        "item_ids": [item.item_id for item in sampled],
         "seed": run_seed,
         "commit": git_short_hash(),
         "build_dir": str(build_dir),
+        "items_sha256": sha256_file(build_dir / "items.jsonl"),
+        "model_configs": [m.model_dump(mode="json") for m in selected_cfgs],
         "max_usd": max_usd,
         "baseline": baseline,
+        "cache_namespace": cache_ns,
+        "repeat": repeat,
     }
-    (run_dir / "run_config.json").write_text(
-        json.dumps(run_cfg, indent=2, sort_keys=True), encoding="utf-8"
-    )
+    cfg_path = run_dir / "run_config.json"
+    done_keys: set[tuple[str, str, str]] = set()
+    existing_responses: list[Response] = []
+    if resume and resp_path.is_file():
+        previous = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.is_file() else {}
+        resume_keys = run_cfg.keys() - {"commit", "max_usd", "build_dir"}
+        if any(previous.get(key) != run_cfg[key] for key in resume_keys):
+            raise ValueError("Run configuration differs from the saved run. Use a new run ID.")
+        if repeat > 1:
+            raise ValueError("Use a new run ID for repeat evaluations.")
+        for response in iter_jsonl(resp_path, model=Response):
+            existing_responses.append(response)
+            done_keys.add((response.item_id, response.model_id, response.prompt_variant))
+
+    cfg_path.write_text(json.dumps(run_cfg, indent=2, sort_keys=True), encoding="utf-8")
+    cache = LLMCache(cache_path)
+    budget = BudgetGuard(max_usd=max_usd)
+    item_lookup = {item.item_id: item for item in sampled}
 
     new_responses: list[Response] = []
     write_lock = asyncio.Lock()
 
     try:
-        with resp_path.open("ab") as fh:
+        with resp_path.open("ab" if resume else "wb") as fh:
             for mcfg in selected_cfgs:
                 adp = (adapters or {}).get(mcfg.id) or build_adapter(mcfg, item_lookup=item_lookup)
                 sem = asyncio.Semaphore(max(1, mcfg.concurrency))

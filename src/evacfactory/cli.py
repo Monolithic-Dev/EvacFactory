@@ -98,7 +98,7 @@ def verify_cmd(
 def eval_cmd(
     build: Path = typer.Option(..., "--build", help="Build directory."),
     models: str = typer.Option(..., "--models", help="Comma-separated model IDs."),
-    sample: int = typer.Option(1500, "--sample", help="Stratified item sample size."),
+    sample: int = typer.Option(1500, "--sample", help="Maximum items, sampled in whole groups."),
     prompt: str = typer.Option("p1", "--prompt", help="Prompt variant (p1|p2|p3)."),
     run_id: str = typer.Option("r001", "--run-id", help="Run identifier."),
     max_usd: float = typer.Option(100.0, "--max-usd", help="Budget cap in USD."),
@@ -136,6 +136,9 @@ def eval_cmd(
     except BudgetExceeded as exc:
         typer.echo(str(exc))
         raise typer.Exit(code=EXIT_BUDGET) from exc
+    except ValueError as exc:
+        typer.echo(str(exc))
+        raise typer.Exit(code=EXIT_BAD_ARGS) from exc
 
     if dry_run:
         typer.echo(f"dry-run estimate: {summary.estimates}")
