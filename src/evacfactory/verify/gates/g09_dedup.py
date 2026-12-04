@@ -40,7 +40,7 @@ class G09Dedup(Gate):
             if sc is None:
                 continue
             wl = scene_wl_hash(sc)
-            key = (it.skill_id.value, it.render_version, wl)
+            key = (str(getattr(it.skill_id, "value", it.skill_id)), it.render_version, wl)
             if key in seen_wl and seen_wl[key] != it.scene_id:
                 dup_struct.append(it.item_id)
             else:

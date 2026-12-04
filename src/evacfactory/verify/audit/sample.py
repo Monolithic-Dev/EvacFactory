@@ -80,13 +80,15 @@ def draw_sample(
             w = csv.writer(fh)
             w.writerow(["item_id", "image_path", "question_text", "options", "answer"])
             for it in chosen:
-                w.writerow([
-                    it.item_id,
-                    it.image_path,
-                    it.question_text,
-                    json.dumps(it.options or []),
-                    "",
-                ])
+                w.writerow(
+                    [
+                        it.item_id,
+                        it.image_path,
+                        it.question_text,
+                        json.dumps(it.options or []),
+                        "",
+                    ]
+                )
 
     # Adjudicator gold.csv
     gold_path = out_dir / "gold.csv"
@@ -94,7 +96,9 @@ def draw_sample(
         w = csv.writer(fh)
         w.writerow(["item_id", "skill_id", "band", "answer"])
         for it in chosen:
-            w.writerow([it.item_id, it.skill_id.value, it.difficulty.band.value, json.dumps(it.answer)])
+            w.writerow(
+                [it.item_id, it.skill_id.value, it.difficulty.band.value, json.dumps(it.answer)]
+            )
 
     info = {
         "build_dir": str(build_dir),

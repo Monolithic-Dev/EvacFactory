@@ -27,6 +27,7 @@ BUILD_GATES: list[Gate] = [G08, G09, G10, G12]
 class NotApplicable(Exception):
     """Raised by a gate when it does not apply to a given family."""
 
+
 REASON_CODES: dict[str, str] = {
     "G01_schema": "SCHEMA_FAIL",
     "G02_precondition": "PRECOND_FAIL",

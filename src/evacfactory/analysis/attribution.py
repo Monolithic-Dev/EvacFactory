@@ -15,7 +15,9 @@ from evacfactory.analysis.stats import bootstrap_ci, mcnemar_exact, wilson_ci
 def failure_mode_shares(df: pd.DataFrame) -> pd.DataFrame:
     """Compute failure-mode counts and shares among incorrect items per model."""
     if df.empty:
-        return pd.DataFrame(columns=["model_id", "failure_mode", "count", "n_wrong", "share", "ci_lo", "ci_hi"])
+        return pd.DataFrame(
+            columns=["model_id", "failure_mode", "count", "n_wrong", "share", "ci_lo", "ci_hi"]
+        )
 
     rows: list[dict[str, Any]] = []
     for mid, mdf in df.groupby("model_id", sort=True):
@@ -51,10 +53,14 @@ def failure_mode_shares(df: pd.DataFrame) -> pd.DataFrame:
 def perception_vs_reasoning(scores_df: pd.DataFrame, probe_df: pd.DataFrame) -> pd.DataFrame:
     """2x2 breakdown per model: task correctness vs probe `graph_exact`."""
     cols = [
-        "model_id", "n",
-        "correct_graph_ok", "correct_graph_bad",
-        "wrong_graph_ok", "wrong_graph_bad",
-        "perception_fail_share", "reasoning_fail_share",
+        "model_id",
+        "n",
+        "correct_graph_ok",
+        "correct_graph_bad",
+        "wrong_graph_ok",
+        "wrong_graph_bad",
+        "perception_fail_share",
+        "reasoning_fail_share",
     ]
     if scores_df.empty or probe_df.empty:
         return pd.DataFrame(columns=cols)
@@ -198,8 +204,12 @@ def gvs_and_shortcut_gap(
             "n_triples": len(t_rows),
             "gvs": gvs_pt,
             "gvs_ci": [gvs_lo, gvs_hi],
-            "gvs_quartet": float(q_rows["all_correct"].astype(float).mean()) if not q_rows.empty else None,
-            "gvs_triple": float(t_rows["all_correct"].astype(float).mean()) if not t_rows.empty else None,
+            "gvs_quartet": float(q_rows["all_correct"].astype(float).mean())
+            if not q_rows.empty
+            else None,
+            "gvs_triple": float(t_rows["all_correct"].astype(float).mean())
+            if not t_rows.empty
+            else None,
             "acc_orig": float(orig_ok.mean()),
             "shortcut_gap": gap_pt,
             "gap_ci": [gap_lo, gap_hi],

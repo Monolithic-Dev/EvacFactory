@@ -25,7 +25,9 @@ def _empty_glm(n_obs: int = 0) -> GLMResult:
         params={},
         pvalues={},
         conf_int={},
-        odds_ratios_df=pd.DataFrame(columns=["term", "coef", "odds_ratio", "or_ci_lo", "or_ci_hi", "p_value"]),
+        odds_ratios_df=pd.DataFrame(
+            columns=["term", "coef", "odds_ratio", "or_ci_lo", "or_ci_hi", "p_value"]
+        ),
         n_obs=n_obs,
         converged=False,
     )

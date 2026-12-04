@@ -22,6 +22,8 @@ class TemplateSkill:
         _ = (scene, question)
         raise NotImplementedError
 
-    def score(self, gold: Gold, pred: Any, scene: Any | None = None) -> tuple[bool, float, Severity | None]:
+    def score(
+        self, gold: Gold, pred: Any, scene: Any | None = None
+    ) -> tuple[bool, float, Severity | None]:
         _ = (gold, pred, scene)
         return (False, 0.0, Severity.MINOR)
