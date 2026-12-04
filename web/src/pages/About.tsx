@@ -163,7 +163,7 @@ export function About() {
                   <div className="mt-0.5 font-mono font-bold text-sky-300">
                     {gauge.o2_answer !== null && gauge.o2_answer !== undefined
                       ? String(gauge.o2_answer)
-                      : 'SVD Angle Estimator Ready'}
+                      : 'No pixel-derived answer'}
                   </div>
                 </div>
               </div>

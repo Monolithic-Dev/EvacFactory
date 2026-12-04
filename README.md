@@ -112,7 +112,7 @@ flowchart TD
 
 The Evac generator produces a scene with rooms, doors, exits, hazards, and markers. Oracle 1 answers against the scene graph. Oracle 2 reconstructs geometry from the saved ID-buffer and flags with render metadata and scene element identifiers. The import contract enforces separation from the graph oracle. Item and build gates check schema, preconditions, margins, visibility, OCR, oracle agreement, stroke width, balance, deduplication, lexical leakage, twin validity, and determinism.
 
-The shared [plugin interface](src/evacfactory/core/plugin.py) defines the contract for scene sampling, rendering, skills, and answer verification. The [Gauge plugin](src/evacfactory/families/gauge/README.md) implements six dial-panel skills, generation, rendering, Oracle 1, and harness scoring. Its SVD angle estimator is available and complete Oracle 2 task answering is pending.
+The shared [plugin interface](src/evacfactory/core/plugin.py) defines the contract for scene sampling, rendering, skills, and answer verification. The [Gauge plugin](src/evacfactory/families/gauge/README.md) verifies six dial-panel skills by comparing its scene-based oracle with a second solver that reads needle angles and red bands from the PNG using scale labels from render metadata.
 
 | Output | Contents |
 | --- | --- |
@@ -266,6 +266,6 @@ Run `make lint` for Ruff, mypy, and the oracle import contract. With the replay 
 
 ## Limitations and license
 
-EvacFactory evaluates reasoning on synthetic diagrams. It is unsuitable for real evacuation planning or fire-code compliance. The measured pilot is small, critical-evidence ablation coverage remains incomplete, and Gauge’s second oracle is pending. See [limitations](LIMITATIONS.md) and [known issues](docs/known-issues.md).
+EvacFactory evaluates reasoning on synthetic diagrams. It is unsuitable for real evacuation planning or fire-code compliance. The measured pilot is small, and critical-evidence ablation coverage remains incomplete. See [limitations](LIMITATIONS.md) and [known issues](docs/known-issues.md).
 
 The project is distributed under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY.md) for dependency and asset attribution.

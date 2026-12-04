@@ -78,6 +78,7 @@ class GaugePlugin:
             "G01_schema",
             "G04_visibility",
             "G05_ocr",
+            "G06_oracle_agree",
             "G12_determinism",
         )
 
