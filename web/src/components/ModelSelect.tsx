@@ -6,9 +6,11 @@ interface ModelSelectProps {
   selectedModel: string;
   promptVariant: 'p1' | 'p2' | 'p3';
   asking: boolean;
+  comparing?: boolean;
   onModelChange: (id: string) => void;
   onPromptChange: (pv: 'p1' | 'p2' | 'p3') => void;
   onAsk: () => void;
+  onCompare?: () => void;
   onCancel: () => void;
 }
 
@@ -17,9 +19,11 @@ export function ModelSelect({
   selectedModel,
   promptVariant,
   asking,
+  comparing,
   onModelChange,
   onPromptChange,
   onAsk,
+  onCompare,
   onCancel,
 }: ModelSelectProps) {
   const [elapsed, setElapsed] = useState(0);
@@ -78,14 +82,28 @@ export function ModelSelect({
           <span>Cancel ({elapsed}s)</span>
         </button>
       ) : (
-        <button
-          type="button"
-          data-testid="ask-model-btn"
-          onClick={onAsk}
-          className="rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-1.5 text-sm font-semibold text-white shadow-md shadow-emerald-950/40 transition hover:from-emerald-500 hover:to-teal-500 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-        >
-          Ask Model
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            data-testid="ask-model-btn"
+            onClick={onAsk}
+            disabled={comparing}
+            className="rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-1.5 text-sm font-semibold text-white shadow-md shadow-emerald-950/40 transition hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+          >
+            Ask Model
+          </button>
+          {onCompare && (
+            <button
+              type="button"
+              onClick={onCompare}
+              disabled={comparing}
+              title="Compare all available models on active item and its counterfactual flip twin"
+              className="rounded-lg border border-sky-500/50 bg-sky-950/60 px-3 py-1.5 text-xs font-semibold text-sky-200 transition hover:bg-sky-900/60 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-sky-400"
+            >
+              {comparing ? 'Comparing…' : 'Compare All'}
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
