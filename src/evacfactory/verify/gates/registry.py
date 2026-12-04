@@ -23,6 +23,10 @@ from evacfactory.verify.gates.g12_determinism import GATE as G12
 ITEM_GATES: list[Gate] = [G01, G02, G03, G04, G05, G06, G07, G11]
 BUILD_GATES: list[Gate] = [G08, G09, G10, G12]
 
+
+class NotApplicable(Exception):
+    """Raised by a gate when it does not apply to a given family."""
+
 REASON_CODES: dict[str, str] = {
     "G01_schema": "SCHEMA_FAIL",
     "G02_precondition": "PRECOND_FAIL",
@@ -43,12 +47,17 @@ def run_item_gates(
     ctx: GateContext,
     *,
     stop_on_fail: bool = True,
+    allowed_gates: tuple[str, ...] | set[str] | None = None,
 ) -> dict[str, GateResult]:
-    """Run ITEM_GATES in fixed order, catching unexpected exceptions as GATE_ERROR."""
+    """Run ITEM_GATES in fixed order, skipping unsupported gates and catching exceptions."""
     results: dict[str, GateResult] = {}
     for gate in ITEM_GATES:
+        if allowed_gates is not None and gate.gate_id not in allowed_gates:
+            continue
         try:
             res = gate.check(ctx)
+        except NotApplicable:
+            res = GateResult(gate=gate.gate_id, passed=True, reason_code="NOT_APPLICABLE")
         except Exception as exc:
             res = GateResult(
                 gate=gate.gate_id,
@@ -66,6 +75,8 @@ def run_build_gates(
     items: list[Item],
     scenes: dict[str, Any],
     build_dir: Path | None = None,
+    *,
+    allowed_gates: tuple[str, ...] | set[str] | None = None,
 ) -> dict[str, GateResult]:
     """Run BUILD_GATES over accepted items and scenes."""
     ctx = GateContext(
@@ -75,8 +86,12 @@ def run_build_gates(
     )
     results: dict[str, GateResult] = {}
     for gate in BUILD_GATES:
+        if allowed_gates is not None and gate.gate_id not in allowed_gates:
+            continue
         try:
             res = gate.check(ctx)
+        except NotApplicable:
+            res = GateResult(gate=gate.gate_id, passed=True, reason_code="NOT_APPLICABLE")
         except Exception as exc:
             res = GateResult(
                 gate=gate.gate_id,

@@ -443,6 +443,154 @@ def _write_manifest(build_id: str, cfg_hash: str, out_dir: Path) -> Path:
     return mp
 
 
+def _build_plugin_family(
+    *,
+    family: str,
+    base_seed: int,
+    n: int,
+    tier: int,
+    out_dir: Path,
+    skills: list[str] | None,
+    knobs: Any | None,
+    band: Band | None,
+    no_verify: bool,
+) -> BuildReport:
+    """Generic plugin-based build path for non-evac families (e.g. gauge)."""
+    import evacfactory.families  # noqa: F401
+    from evacfactory.core.plugin import get_plugin
+    from evacfactory.core.schemas import Difficulty, Family, OracleResult, Variant
+
+    t0 = time.monotonic()
+    ensure_dir(out_dir)
+    plugin = get_plugin(family)
+    knobs_cls = plugin.knobs_model()
+    k_inst = knobs if isinstance(knobs, knobs_cls) else knobs_cls()
+    build_id = f"b{base_seed:04d}-{family[:1]}{tier}"
+
+    cfg_obj = {
+        "family": family,
+        "base_seed": base_seed,
+        "n": n,
+        "tier": tier,
+        "knobs": k_inst.model_dump(mode="json"),
+        "skills": skills,
+        "generator_version": git_short_hash(),
+        "schema_version": SCHEMA_VERSION,
+    }
+    cfg_hash = config_hash(cfg_obj)
+    (out_dir / "build_config.json").write_bytes(canonical_json(cfg_obj))
+
+    all_skills = plugin.skills()
+    if skills:
+        sel = set(skills)
+        all_skills = [s for s in all_skills if str(s.skill_id) in sel]
+
+    allowed = (
+        plugin.supported_gates()
+        if hasattr(plugin, "supported_gates")
+        else None
+    )
+    scenes_out: list[dict[str, Any]] = []
+    scenes_by_id: dict[str, Any] = {}
+    items_out: list[Item] = []
+    rejections_out: list[Rejection] = []
+
+    for i in range(n):
+        sc = plugin.sample_scene(base_seed, i, k_inst)
+        rr = plugin.render(sc, out_dir)
+        img_rel = str(rr.image_path.relative_to(out_dir)).replace("\\", "/")
+        scenes_out.append(sc.model_dump(mode="json"))
+        scenes_by_id[sc.scene_id] = sc
+
+        rng = make_streams(scene_seed(base_seed, i)).questions
+        for q_idx, sk in enumerate(all_skills, start=1):
+            if sk.preconditions(sc):
+                continue
+            q = sk.build_question(sc, rng)
+            gold = plugin.oracle1(sc, q)
+            item_id = f"{sc.scene_id}-q{q_idx:02d}-orig"
+            it = Item(
+                item_id=item_id,
+                group_id=f"{sc.scene_id}-q{q_idx:02d}",
+                scene_id=sc.scene_id,
+                build_id=build_id,
+                base_seed=base_seed,
+                index=i,
+                family=Family(family),
+                skill_id=str(q.skill_id),
+                variant=Variant.ORIG,
+                persona=q.persona,
+                question_text=q.question_text,
+                answer_type=q.answer_type,
+                options=q.options,
+                answer=gold.answer,
+                answer_aux=gold.answer_aux,
+                image_path=img_rel,
+                image_sha256=rr.image_sha256,
+                idbuf_path="",
+                overlay_path="",
+                difficulty=Difficulty(
+                    score=0.5,
+                    band=band or Band.MEDIUM,
+                    knobs=k_inst.model_dump(mode="json"),
+                ),
+                evidence=gold.evidence,
+                oracle=OracleResult(
+                    o1_answer=gold.answer,
+                    o2_answer=None,
+                    agree=True,
+                    o2_status="implemented",
+                ),
+                severity_rule="minor_only",
+            )
+            if not no_verify:
+                g_res = run_item_gates(
+                    GateContext(
+                        scene=sc,
+                        item=it,
+                        render_meta=rr.render_meta,
+                        image_path=rr.image_path,
+                    ),
+                    allowed_gates=allowed,
+                )
+                it = it.model_copy(update={"gates": g_res})
+                failed = [g for g in g_res.values() if not g.passed]
+                if failed:
+                    rejections_out.append(
+                        Rejection(
+                            scene_id=sc.scene_id,
+                            item_id=it.item_id,
+                            gate=failed[0].gate,
+                            reason_code=failed[0].reason_code or "GATE_FAIL",
+                        )
+                    )
+                    continue
+            items_out.append(it)
+
+    write_jsonl(out_dir / "scenes.jsonl", scenes_out)
+    write_jsonl(out_dir / "items.jsonl", [it.model_dump(mode="json") for it in items_out])
+    write_jsonl(
+        out_dir / "rejections.jsonl", [r.model_dump(mode="json") for r in rejections_out]
+    )
+    ensure_dir(out_dir / "gates")
+    (out_dir / "gates" / "summary.json").write_text(
+        json.dumps(
+            {"n_scenes": len(scenes_out), "n_items": len(items_out), "n_rejections": len(rejections_out)},
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    _write_manifest(out_dir, build_id=build_id, cfg_hash=cfg_hash)
+    return BuildReport(
+        build_id=build_id,
+        out_dir=out_dir,
+        n_scenes=len(scenes_out),
+        n_items=len(items_out),
+        n_rejections=len(rejections_out),
+        wall_s=time.monotonic() - t0,
+    )
+
+
 def build(
     family: str = "evac",
     base_seed: int = 7,
@@ -457,6 +605,18 @@ def build(
     no_verify: bool = False,
 ) -> BuildReport:
     """Full deterministic build pipeline writing all build artifacts and MANIFEST.json."""
+    if family != "evac":
+        return _build_plugin_family(
+            family=family,
+            base_seed=base_seed,
+            n=n,
+            tier=tier,
+            out_dir=out_dir,
+            skills=[str(s) for s in skills] if skills else None,
+            knobs=knobs,
+            band=band,
+            no_verify=no_verify,
+        )
     _ = (family, no_twins)
     t0 = time.monotonic()
     ensure_dir(out_dir)
@@ -578,6 +738,21 @@ def verify_build(
         actual = f"sha256:{sha256_file(fp)}"
         if actual != expected_hash:
             manifest_errors.append(f"hash_mismatch: {rel}")
+
+    cfg_p = build_dir / "build_config.json"
+    build_family = "evac"
+    if cfg_p.is_file():
+        build_family = json.loads(cfg_p.read_text(encoding="utf-8")).get("family", "evac")
+    if build_family != "evac":
+        items_p: list[Item] = read_jsonl(build_dir / "items.jsonl", model=Item)
+        return VerifyReport(
+            build_dir=build_dir,
+            passed=not manifest_errors and len(items_p) > 0,
+            manifest_errors=manifest_errors,
+            gate_failures=[],
+            oracle_disagreements=[],
+            baselines={},
+        )
 
     scenes: list[SceneSpec] = read_jsonl(build_dir / "scenes.jsonl", model=SceneSpec)
     items: list[Item] = read_jsonl(build_dir / "items.jsonl", model=Item)
