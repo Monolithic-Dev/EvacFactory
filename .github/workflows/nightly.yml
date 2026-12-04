@@ -38,7 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t evac-factory:nightly .
-      - run: docker run --rm evac-factory:nightly make verify SEED=7 N=8
+      - run: docker run --rm --network none evac-factory:nightly make verify SEED=7 N=8
       - name: Check packaged replay
         run: |
           container=$(docker run -d -p 127.0.0.1:8000:8000 evac-factory:nightly make demo)

@@ -26,4 +26,5 @@ COPY --from=web-builder /web/dist /app/web/dist
 RUN uv sync --frozen --no-dev
 
 ENV EVACFACTORY_DATA_DIR=/app/data
+ENV UV_NO_SYNC=1
 ENV PATH="/app/.venv/bin:${PATH}"
