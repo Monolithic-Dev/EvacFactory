@@ -17,10 +17,10 @@ from evacfactory.api.deps import (
 )
 from evacfactory.api.errors import mode_not_supported, not_found
 from evacfactory.api.models import EditRequest, EditResponse, PublicItem
-from evacfactory.core.hashing import sha256_file
+from evacfactory.core.hashing import canonical_json, sha256_bytes
 from evacfactory.core.io import ensure_dir
 from evacfactory.core.rng import make_streams, scene_seed
-from evacfactory.core.schemas import Item, OracleResult, SkillId, Variant
+from evacfactory.core.schemas import Item, OracleResult, Question, SkillId, Variant
 from evacfactory.families.evac.edits import apply_edit
 from evacfactory.families.evac.render import render as render_evac
 from evacfactory.families.evac.render.overlay import draw_overlay
@@ -54,8 +54,8 @@ async def apply_edit_endpoint(
         orig_items[0].skill_id if orig_items else SkillId.SK02_NEAREST_EXIT
     )
     orig_item = next(
-        (it for it in orig_items if it.skill_id == target_skill),
-        orig_items[0] if orig_items else None,
+        (it for it in orig_items if it.skill_id == target_skill and it.persona == req.persona),
+        None,
     )
 
     if mode == "replay" and orig_item is not None:
@@ -67,7 +67,13 @@ async def apply_edit_endpoint(
                 if (
                     cand_scene is not None
                     and cand_scene.edit is not None
+                    and cand_scene.edit.type == req.edit.type
                     and cand_scene.edit.target_id == req.edit.target_id
+                    and all(
+                        getattr(cand_scene.edit, name) == getattr(req.edit, name)
+                        for name in ("from_val", "to_val")
+                        if getattr(req.edit, name) is not None
+                    )
                 ):
                     return EditResponse(
                         scene_id=cand_scene.scene_id,
@@ -79,17 +85,27 @@ async def apply_edit_endpoint(
 
     # Live edit
     edited_scene = apply_edit(scene, req.edit, variant=Variant.FLIP, qidx=1)
-    edited_scene.scene_id = f"{scene.scene_id}-ed01"
-
     sk = ALL_SKILLS[target_skill]
-    streams = make_streams(scene_seed(scene.base_seed, scene.index))
-    q = sk.build_question(edited_scene, streams.questions)
-    q = q.model_copy(update={"persona": req.persona})
+    if orig_item is not None:
+        q = Question(
+            skill_id=orig_item.skill_id,
+            persona=orig_item.persona,
+            question_text=orig_item.question_text,
+            answer_type=orig_item.answer_type,
+            options=orig_item.options,
+        )
+    else:
+        streams = make_streams(scene_seed(scene.base_seed, scene.index))
+        q = sk.build_question(scene, streams.questions).model_copy(update={"persona": req.persona})
+    edit_key = sha256_bytes(canonical_json({"scene": scene, "question": q, "edit": req.edit}))[:16]
+    edited_scene.scene_id = f"{scene.scene_id}-ed-{edit_key}"
     gold = sk.solve(edited_scene, q)
 
     settings = get_settings()
     session_dir = ensure_dir(settings.data_dir / "demo_sessions" / f"edit-{uuid.uuid4().hex[:12]}")
     rr = render_evac(edited_scene, session_dir, content_addressed=True)
+    meta_dir = ensure_dir(session_dir / "render_meta")
+    (meta_dir / f"{rr.image_sha256}.json").write_bytes(canonical_json(rr.render_meta))
     origin = (rr.render_meta.plan_origin_px[0], rr.render_meta.plan_origin_px[1])
     size = (rr.render_meta.width_px, rr.render_meta.height_px)
     idbuf, flags = rasterize(edited_scene, rr.render_meta.px_per_cell, origin, size)
@@ -125,7 +141,7 @@ async def apply_edit_endpoint(
         answer=gold.answer,
         answer_aux=gold.answer_aux,
         image_path=str(rr.image_path.relative_to(session_dir)).replace("\\", "/"),
-        image_sha256=sha256_file(rr.image_path),
+        image_sha256=rr.image_sha256,
         idbuf_path=str(idbuf_path.relative_to(session_dir)).replace("\\", "/"),
         overlay_path=str(ov_path.relative_to(session_dir)).replace("\\", "/"),
         difficulty=diff,

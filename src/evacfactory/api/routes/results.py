@@ -19,19 +19,13 @@ async def get_results_summary(run_id: str | None = Query(default=None)) -> Resul
     if run_id:
         validate_id(run_id, "run_id")
         candidates.append(Path(f"reports/summary_{run_id}.json"))
-    candidates.extend(
-        [
-            Path("reports/summary.json"),
-            Path("tests/fixtures/results_sample.json"),
-        ]
-    )
+    else:
+        candidates.append(Path("reports/summary.json"))
     for p in candidates:
         if p.is_file():
             try:
                 data = json.loads(p.read_text(encoding="utf-8"))
-                parsed = ResultsSummary.model_validate(data)
-                if parsed.models or parsed.by_skill_band:
-                    return parsed
+                return ResultsSummary.model_validate(data)
             except Exception:
                 continue
     return ResultsSummary(models=[], by_skill_band=[], gvs={}, safety={})

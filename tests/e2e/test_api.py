@@ -155,22 +155,28 @@ def test_edit_toggle_blocked_changes_gold() -> None:
     first = app.state.store.list_items()[0]
     sc = app.state.store.get_scene(first.scene_id)
     assert sc is not None
-    open_door = next(d for d in sc.doors if not d.blocked)
-
-    r = client.post(
-        "/api/v1/edits",
-        json={
-            "scene_id": sc.scene_id,
-            "skill_id": first.skill_id.value,
-            "persona": first.persona.value,
-            "edit": {"type": "toggle_blocked", "target_id": open_door.id},
-        },
-    )
-    assert r.status_code == 201
-    body = r.json()
-    assert body["scene_id"].endswith("-ed01")
-    assert isinstance(body["gold_changed"], bool)
-    assert isinstance(body["oracle_agree"], bool)
+    edited_items = []
+    for door in sc.doors[:2]:
+        response = client.post(
+            "/api/v1/edits",
+            json={
+                "scene_id": sc.scene_id,
+                "skill_id": first.skill_id.value,
+                "persona": first.persona.value,
+                "edit": {"type": "toggle_blocked", "target_id": door.id},
+            },
+        )
+        assert response.status_code == 201
+        body = response.json()
+        assert isinstance(body["gold_changed"], bool)
+        assert isinstance(body["oracle_agree"], bool)
+        edited_items.append(body["items"][0])
+    old, new = edited_items
+    assert old["item_id"] != new["item_id"]
+    stored = client.get(f"/api/v1/items/{old['item_id']}").json()
+    assert stored["image_sha256"] == old["image_sha256"]
+    meta = client.get(f"/api/v1/scenes/{old['scene_id']}/render-meta")
+    assert meta.status_code == 200
 
 
 def test_edit_on_twin_scene_rejected() -> None:
