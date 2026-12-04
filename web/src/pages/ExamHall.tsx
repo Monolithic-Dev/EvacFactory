@@ -9,6 +9,7 @@ import {
   type RenderMeta,
 } from '../api';
 import { Controls } from '../components/Controls';
+import { ModelComparisonCard, type ModelDuelEntry } from '../components/ModelComparisonCard';
 import { ModelSelect } from '../components/ModelSelect';
 import { PlanViewer } from '../components/PlanViewer';
 import { ProofTabs } from '../components/ProofTabs';
@@ -41,7 +42,9 @@ export function ExamHall({ onFallbackReplay, addToast }: ExamHallProps) {
   const [selectedModel, setSelectedModel] = useState('sample-replay-model');
   const [promptVariant, setPromptVariant] = useState<'p1' | 'p2' | 'p3'>('p1');
   const [asking, setAsking] = useState(false);
+  const [comparing, setComparing] = useState(false);
   const [askResult, setAskResult] = useState<AskResult | null>(null);
+  const [duelEntries, setDuelEntries] = useState<ModelDuelEntry[]>([]);
   const [goldBanner, setGoldBanner] = useState<string | null>(null);
 
   const [proof, setProof] = useState<ProofResponse | null>(null);
@@ -205,6 +208,45 @@ export function ExamHall({ onFallbackReplay, addToast }: ExamHallProps) {
     }
   };
 
+  const handleCompareAll = async () => {
+    if (!activeItem) return;
+    const modelIds = models.length > 0 ? models.map((m) => m.model_id) : [selectedModel];
+    const flipItem = items.find((x) => x.variant === 'flip');
+    setComparing(true);
+    try {
+      const results = await Promise.all(
+        modelIds.map(async (mid): Promise<ModelDuelEntry> => {
+          try {
+            const activeResult = await api.ask(activeItem.item_id, {
+              model_id: mid,
+              prompt_variant: promptVariant,
+              mode: 'auto',
+            });
+            let flipResult: AskResult | undefined;
+            if (flipItem) {
+              flipResult = await api
+                .ask(flipItem.item_id, {
+                  model_id: mid,
+                  prompt_variant: promptVariant,
+                  mode: 'auto',
+                })
+                .catch(() => undefined);
+            }
+            return { modelId: mid, activeResult, flipResult };
+          } catch (err) {
+            return {
+              modelId: mid,
+              error: err instanceof Error ? err.message : 'Unavailable',
+            };
+          }
+        })
+      );
+      setDuelEntries(results);
+    } finally {
+      setComparing(false);
+    }
+  };
+
   const handleScoreManual = async (answer: string) => {
     if (!activeItem) return;
     try {
@@ -293,12 +335,15 @@ export function ExamHall({ onFallbackReplay, addToast }: ExamHallProps) {
                 selectedModel={selectedModel}
                 promptVariant={promptVariant}
                 asking={asking}
+                comparing={comparing}
                 onModelChange={setSelectedModel}
                 onPromptChange={setPromptVariant}
                 onAsk={() => void handleAsk()}
+                onCompare={() => void handleCompareAll()}
                 onCancel={() => askAbortRef.current?.abort()}
               />
               <ResultCard result={askResult} />
+              <ModelComparisonCard entries={duelEntries} onClose={() => setDuelEntries([])} />
             </>
           )}
 

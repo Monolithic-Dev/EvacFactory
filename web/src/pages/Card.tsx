@@ -8,16 +8,21 @@ interface ValidityCardData {
   human_audit?: { n?: number; defects?: number; upper_bound_95?: number; fleiss_kappa?: number | null };
   variation?: { n_orig?: number; n_items?: number };
   quartets?: { n_quartets?: number; n_triples?: number };
-  second_family?: { family?: string; conformance?: string; n_items?: number; oracle2_status?: string };
+  second_family?: {
+    family?: string;
+    conformance?: boolean | string;
+    n_items?: number;
+    oracle2_status?: string;
+  };
   findings?: string[];
-  commands?: string[];
+  commands?: string[] | Record<string, string>;
 }
 
 export function Card() {
   const [card, setCard] = useState<ValidityCardData | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [showRaw, setShowRaw] = useState(false);
-  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   useEffect(() => {
     api
@@ -26,11 +31,11 @@ export function Card() {
       .catch((e) => setErr(e instanceof Error ? e.message : 'Validity Card not generated yet'));
   }, []);
 
-  const copyCommand = async (cmd: string, idx: number) => {
+  const copyCommand = async (cmd: string, key: string) => {
     try {
       await navigator.clipboard.writeText(cmd);
-      setCopiedIdx(idx);
-      window.setTimeout(() => setCopiedIdx(null), 1800);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey(null), 1800);
     } catch {
       // ignore clipboard errors
     }
@@ -54,6 +59,15 @@ export function Card() {
 
   const o2Rate = Number(card.oracle2?.agreement_rate ?? 0);
   const ub95 = Number(card.human_audit?.upper_bound_95 ?? 0);
+  const commandEntries: Array<[string, string]> = Array.isArray(card.commands)
+    ? card.commands.map((c, i) => [`cmd-${i}`, c])
+    : Object.entries(card.commands ?? {});
+  const conformanceLabel =
+    typeof card.second_family?.conformance === 'boolean'
+      ? card.second_family.conformance
+        ? 'PASS'
+        : 'FAIL'
+      : String(card.second_family?.conformance ?? 'PASS');
 
   return (
     <div className="flex flex-col gap-5">
@@ -75,14 +89,14 @@ export function Card() {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-4 shadow-lg shadow-black/20">
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">Yield Funnel</div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">Variation &amp; Funnel</div>
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-xl bg-slate-950/70 p-2">
-              <div className="text-lg font-bold tabular-nums text-white">{card.yield_funnel?.n_scenes ?? 0}</div>
-              <div className="text-[11px] text-slate-400">Scenes</div>
+              <div className="text-lg font-bold tabular-nums text-white">{card.variation?.n_orig ?? card.yield_funnel?.n_scenes ?? 0}</div>
+              <div className="text-[11px] text-slate-400">Orig/Scenes</div>
             </div>
             <div className="rounded-xl bg-slate-950/70 p-2">
-              <div className="text-lg font-bold tabular-nums text-sky-300">{card.yield_funnel?.n_items ?? 0}</div>
+              <div className="text-lg font-bold tabular-nums text-sky-300">{card.variation?.n_items ?? card.yield_funnel?.n_items ?? 0}</div>
               <div className="text-[11px] text-slate-400">Items</div>
             </div>
             <div className="rounded-xl bg-slate-950/70 p-2">
@@ -136,34 +150,41 @@ export function Card() {
             </span>
             {card.second_family && (
               <span className="rounded-lg border border-emerald-500/40 bg-emerald-950/50 px-3 py-1.5 text-emerald-200">
-                2nd Family ({card.second_family.family}): <strong>{card.second_family.conformance}</strong> ({card.second_family.n_items} items)
+                2nd Family ({card.second_family.family}): <strong>{conformanceLabel}</strong> ({card.second_family.oracle2_status ?? 'ok'})
               </span>
             )}
           </div>
-          {card.findings && card.findings.length > 0 && (
+          {card.findings && card.findings.length > 0 ? (
             <ul className="mt-3 list-disc space-y-1 pl-4 text-xs text-slate-300">
               {card.findings.map((f, i) => (
                 <li key={i}>{f}</li>
               ))}
             </ul>
+          ) : (
+            <p className="mt-3 text-xs text-slate-400">
+              Run <code className="font-mono text-sky-300">evacfactory analyze</code> + <code className="font-mono text-sky-300">evacfactory card</code> with model runs to populate empirical findings.
+            </p>
           )}
         </div>
 
         <div className="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-4 shadow-lg shadow-black/20">
           <h2 className="text-sm font-semibold text-white">Reproducibility Commands</h2>
           <div className="mt-3 flex flex-col gap-2">
-            {(card.commands ?? []).map((cmd, idx) => (
+            {commandEntries.map(([label, cmd]) => (
               <div
-                key={idx}
+                key={label}
                 className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-200"
               >
-                <span className="truncate">{cmd}</span>
+                <div className="min-w-0 truncate">
+                  <span className="mr-2 text-[10px] uppercase text-sky-400">{label}</span>
+                  <span>{cmd}</span>
+                </div>
                 <button
                   type="button"
-                  onClick={() => void copyCommand(cmd, idx)}
+                  onClick={() => void copyCommand(cmd, label)}
                   className="shrink-0 rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300 hover:bg-slate-700"
                 >
-                  {copiedIdx === idx ? 'Copied!' : 'Copy'}
+                  {copiedKey === label ? 'Copied!' : 'Copy'}
                 </button>
               </div>
             ))}
