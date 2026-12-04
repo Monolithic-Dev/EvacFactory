@@ -2,6 +2,7 @@ data/builds/
 data/runs/
 data/cache/
 data/logs/
+data/demo_sessions/
 web/node_modules/
 web/dist/
 .git/
@@ -9,3 +10,8 @@ web/dist/
 __pycache__/
 *.pyc
 .env
+.env.*
+!.env.example
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

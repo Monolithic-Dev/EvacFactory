@@ -781,15 +781,24 @@ def verify_build(
         )
 
     manifest = json.loads(manifest_p.read_text(encoding="utf-8"))
-    manifest_errors: list[str] = []
-    for rel, expected_hash in manifest.get("files", {}).items():
-        fp = build_dir / rel
-        if not fp.exists():
+    files = manifest.get("files", {})
+    manifest_errors = [
+        f"unlisted: {rel}" for rel in ("items.jsonl", "scenes.jsonl") if rel not in files
+    ]
+    build_root = build_dir.resolve()
+    for rel, expected_hash in files.items():
+        fp = (build_root / rel).resolve()
+        if not fp.is_relative_to(build_root):
+            manifest_errors.append(f"path_outside_build: {rel}")
+            continue
+        if not fp.is_file():
             manifest_errors.append(f"missing: {rel}")
             continue
         actual = f"sha256:{sha256_file(fp)}"
         if actual != expected_hash:
             manifest_errors.append(f"hash_mismatch: {rel}")
+    if manifest_errors:
+        return VerifyReport(build_dir, False, manifest_errors)
 
     cfg_p = build_dir / "build_config.json"
     build_family = "evac"
@@ -838,7 +847,30 @@ def verify_build(
             item=it,
             render_meta=meta,
             image_path=build_dir / it.image_path if it.image_path else None,
+            idbuf_path=build_dir / it.idbuf_path if it.idbuf_path else None,
         )
+        if strict:
+            artifacts = [ctx.image_path, meta_p]
+            if ctx.idbuf_path is not None:
+                artifacts.extend(
+                    (ctx.idbuf_path, ctx.idbuf_path.with_name(f"{ctx.idbuf_path.stem}_flags.png"))
+                )
+            missing_artifacts = [
+                str(artifact)
+                for artifact in artifacts
+                if artifact is not None
+                and (
+                    not artifact.resolve().is_relative_to(build_root)
+                    or artifact.resolve().relative_to(build_root).as_posix() not in files
+                )
+            ]
+            if missing_artifacts:
+                manifest_errors.extend(f"unlisted: {artifact}" for artifact in missing_artifacts)
+                continue
+        if strict and build_family == "evac" and ctx.idbuf_path is None:
+            gate_failures.append(
+                {"item_id": it.item_id, "gate": "G06_oracle_agree", "reason": "missing_idbuf_path"}
+            )
 
         allowed = supported if strict else item_gates.copy()
         if not strict and idx < sample:

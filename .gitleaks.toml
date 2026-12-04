@@ -1,0 +1,26 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "SHA-256 cache identifiers in the two committed replay fixtures"
+condition = "AND"
+regexTarget = "match"
+paths = ['''^data/samples/runs/demo_(baseline|strong)/responses\.jsonl$''']
+regexes = ['''^cache_key":"[a-f0-9]{64}"$''']
+
+[[rules.allowlists]]
+description = "Public model identifier"
+condition = "AND"
+regexTarget = "match"
+paths = ['''^configs/models\.yaml$''']
+regexes = ['''^api_model: "claude-haiku-4-5-20251001"$''']
+
+[[rules.allowlists]]
+description = "Public gate identifier in ProofTabs"
+condition = "AND"
+regexTarget = "match"
+paths = ['''^web/src/components/ProofTabs\.tsx$''']
+regexes = ["^key: 'G07_min_stroke'$"]

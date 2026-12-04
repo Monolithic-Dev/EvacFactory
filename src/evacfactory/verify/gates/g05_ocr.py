@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 from typing import Literal
 
 import pytesseract
-from PIL import Image
+from PIL import Image, ImageOps, ImageStat
 
 from evacfactory.core.constants import OCR_MAX_NLED
 from evacfactory.core.plugin import Gate, GateContext
@@ -53,8 +54,23 @@ class G05Ocr(Gate):
 
         for lb in ref_boxes:
             x0, y0, x1, y1 = lb.bbox_px
-            crop = img.crop((max(0, x0 - 4), max(0, y0 - 4), min(w, x1 + 4), min(h, y1 + 4)))
-            text = pytesseract.image_to_string(crop, config="--psm 7")
+            crop = img.crop((max(0, x0), max(0, y0), min(w, x1), min(h, y1)))
+            if not crop.width or not crop.height:
+                failures.append({"element_id": lb.element_id, "expected": lb.text, "ocr": ""})
+                worst_nled = 1.0
+                continue
+            if ImageStat.Stat(crop).median[0] < 128:
+                crop = ImageOps.invert(crop)
+            crop = crop.resize((crop.width * 3, crop.height * 3), Image.Resampling.LANCZOS)
+            crop = ImageOps.expand(crop, border=12, fill=255)
+            config = "--psm 7"
+            if re.fullmatch(r"-?[0-9]+(?:\.[0-9]+)?", lb.text):
+                config += " -c tessedit_char_whitelist=0123456789"
+                if "." in lb.text:
+                    config += "."
+                if lb.text.startswith("-"):
+                    config += "-"
+            text = pytesseract.image_to_string(crop, config=config)
             dist = nled(lb.text, text)
             worst_nled = max(worst_nled, dist)
             if dist > OCR_MAX_NLED:

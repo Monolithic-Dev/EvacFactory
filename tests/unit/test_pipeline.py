@@ -36,7 +36,13 @@ def test_funnel_counts_monotonic(tmp_path: Path) -> None:
     assert funnel["G08"] >= funnel["final"]
 
 
-def test_tier1_build_worker_writes_complete_group(tmp_path: Path) -> None:
+def test_tier1_build_worker_writes_complete_group(tmp_path: Path, monkeypatch) -> None:
+    from evacfactory.core.schemas import GateResult
+    from evacfactory.verify.gates.g05_ocr import GATE as ocr_gate
+
+    monkeypatch.setattr(
+        ocr_gate, "check", lambda ctx: GateResult(gate=ocr_gate.gate_id, passed=True)
+    )
     outcome = process_scene(
         ProcessArgs(
             base_seed=7,

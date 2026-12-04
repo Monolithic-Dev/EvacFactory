@@ -24,7 +24,20 @@ class G06OracleAgree(Gate):
             )
 
         o2 = Oracle2Impl()
-        o2_ans, o2_ver = o2.answer_for_item(ctx.item, ctx.scene, ctx.render_meta)
+        try:
+            if ctx.idbuf_path is None:
+                o2_ans, o2_ver = o2.answer_for_item(ctx.item, ctx.scene, ctx.render_meta)
+            else:
+                o2_ans, o2_ver = o2.answer_for_item(
+                    ctx.item, ctx.scene, ctx.render_meta, idbuf_path=ctx.idbuf_path
+                )
+        except (OSError, ValueError) as error:
+            return GateResult(
+                gate=self.gate_id,
+                passed=False,
+                reason_code="O2_INPUT_INVALID",
+                detail={"error": str(error)},
+            )
         cmp = compare_answers(
             ctx.item.skill_id,
             ctx.item.answer_type,
