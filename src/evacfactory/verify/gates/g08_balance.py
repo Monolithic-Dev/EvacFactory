@@ -11,6 +11,12 @@ from evacfactory.core.constants import ANS_NO_EXIT, BALANCE_P_MIN
 from evacfactory.core.plugin import Gate, GateContext
 from evacfactory.core.schemas import Band, GateResult, SkillId, Variant
 
+NO_EXIT_LIMITS = {
+    SkillId.SK02_NEAREST_EXIT: 0.15,
+    SkillId.SK06_PERSONA_ROUTE: 0.20,
+    SkillId.SK07_HAZARD_ROUTE: 0.15,
+}
+
 
 class G08Balance(Gate):
     gate_id: str = "G08_balance"
@@ -46,14 +52,10 @@ class G08Balance(Gate):
                     instructions[sid.value] = {"need_more": ["rebalance_option_pos"]}
 
             # 2. ANS_NO_EXIT cap
-            if sid in (
-                SkillId.SK02_NEAREST_EXIT,
-                SkillId.SK06_PERSONA_ROUTE,
-                SkillId.SK07_HAZARD_ROUTE,
-            ):
-                cap = 0.15 if sid == SkillId.SK06_PERSONA_ROUTE else 0.10
+            if sid in NO_EXIT_LIMITS:
+                cap = NO_EXIT_LIMITS[sid]
                 no_exit_n = sum(1 for it in sitems if it.answer == ANS_NO_EXIT)
-                if len(sitems) >= 10 and (no_exit_n / len(sitems)) > cap + 0.05:
+                if len(sitems) >= 10 and (no_exit_n / len(sitems)) > cap:
                     failures.append(f"{sid.value}:no_exit_rate={no_exit_n / len(sitems):.2f}")
 
                 # Decoy quota in medium/hard
