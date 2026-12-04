@@ -5,13 +5,14 @@ from __future__ import annotations
 import json
 import os
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from evacfactory.core.constants import ANS_NO_EXIT
 from evacfactory.core.hashing import canonical_json, config_hash, sha256_file
 from evacfactory.core.io import ensure_dir, read_jsonl, write_jsonl
 from evacfactory.core.plugin import GateContext
@@ -25,6 +26,7 @@ from evacfactory.core.schemas import (
     RenderMeta,
     SceneSpec,
     SkillId,
+    Variant,
 )
 from evacfactory.core.version import SCHEMA_VERSION, git_short_hash
 from evacfactory.families.evac.knobs import EvacKnobs
@@ -39,6 +41,8 @@ from evacfactory.families.evac.twins import TwinResult, build_twins
 from evacfactory.verify.baselines.b03_euclid_nearest import evaluate as eval_b03
 from evacfactory.verify.baselines.b04_majority_prior import evaluate as eval_b04
 from evacfactory.verify.baselines.b08_random import evaluate as eval_b08
+from evacfactory.verify.gates.g08_balance import GATE as G08
+from evacfactory.verify.gates.g08_balance import NO_EXIT_LIMITS
 from evacfactory.verify.gates.registry import run_build_gates, run_item_gates
 from evacfactory.verify.oracle2.compare import compare_answers
 from evacfactory.verify.oracle2.idbuffer import rasterize, save_idbuf
@@ -96,6 +100,68 @@ class VerifyReport:
 
 def _det_ts(scene_id: str) -> str:
     return f"det:{scene_id}"
+
+
+def _enforce_build_balance(items: list[Item], base_seed: int) -> tuple[list[Item], list[Rejection]]:
+    """Apply global quotas after per-scene workers have finished."""
+    balance = G08.check(GateContext(accepted_items=items))
+    if balance.passed:
+        return items, []
+
+    rng = make_streams(scene_seed(base_seed, 0)).questions
+    groups: dict[str, list[Item]] = defaultdict(list)
+    by_skill: dict[SkillId, list[Item]] = defaultdict(list)
+    for item in items:
+        groups[item.group_id].append(item)
+        if item.variant == Variant.ORIG and isinstance(item.skill_id, SkillId):
+            by_skill[item.skill_id].append(item)
+
+    discarded: set[str] = set()
+    rejections: list[Rejection] = []
+    instructions = (balance.detail or {}).get("instructions", {})
+    for skill, originals in by_skill.items():
+        if skill in NO_EXIT_LIMITS and len(originals) >= 10:
+            unreachable = [item for item in originals if item.answer == ANS_NO_EXIT]
+            total = len(originals)
+            order = iter(rng.permutation(len(unreachable)))
+            remaining = len(unreachable)
+            while 0 < remaining < total and remaining / total > NO_EXIT_LIMITS[skill]:
+                group = unreachable[int(next(order))].group_id
+                discarded.add(group)
+                rejections.extend(
+                    Rejection(
+                        record_id=item.item_id,
+                        gate=G08.gate_id,
+                        reason_code="BALANCE_NO_EXIT_QUOTA",
+                        ts=_det_ts(item.scene_id),
+                    )
+                    for item in groups[group]
+                )
+                total -= 1
+                remaining -= 1
+
+        if "rebalance_option_pos" not in instructions.get(skill.value, {}).get("need_more", []):
+            continue
+        choices = [
+            item
+            for item in originals
+            if item.group_id not in discarded and item.options and item.answer in item.options
+        ]
+        # Assign the most limited option sets first, using a seeded order within each length.
+        choices = sorted(
+            (choices[int(index)] for index in rng.permutation(len(choices))),
+            key=lambda item: len(item.options or []),
+        )
+        positions: Counter[int] = Counter()
+        for original in choices:
+            options = list(original.options or [])
+            position = min(rng.permutation(len(options)), key=lambda index: positions[int(index)])
+            options.remove(original.answer)
+            options.insert(int(position), original.answer)
+            positions[int(position)] += 1
+            for item in groups[original.group_id]:
+                item.options = options.copy()
+    return [item for item in items if item.group_id not in discarded], rejections
 
 
 def _route_polyline_px(
@@ -726,6 +792,8 @@ def build(
     scenes_by_id = {s.scene_id: s for s in scenes}
     build_gate_res: dict[str, GateResult] = {}
     if not no_verify and items:
+        items, balance_rejections = _enforce_build_balance(items, base_seed)
+        rejections.extend(balance_rejections)
         build_gate_res = run_build_gates(items, scenes_by_id, out_dir)
         funnel["G09"] = (
             len(items)
