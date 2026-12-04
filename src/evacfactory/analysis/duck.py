@@ -118,11 +118,13 @@ def build_duckdb(
         if not rdir.exists():
             continue
         for s in _load_scores(rdir):
-            fms = s.get("failure_modes") or []
-            if isinstance(fms, str):
-                fm_json = fms
+            raw_fms = s.get("failure_modes")
+            if raw_fms is None:
+                fm_json = "[]"
+            elif isinstance(raw_fms, str):
+                fm_json = raw_fms
             else:
-                fm_json = json.dumps(list(fms))
+                fm_json = json.dumps([str(x) for x in raw_fms])
             score_rows.append(
                 {
                     "run_id": str(s.get("run_id", rdir.name)),
@@ -134,7 +136,9 @@ def build_duckdb(
                     "severity": str(s.get("severity") or ""),
                     "failure_modes_json": fm_json,
                     "abstained": bool(s.get("abstained", False)),
-                    "confidence": float(s["confidence"]) if s.get("confidence") is not None else None,
+                    "confidence": float(s["confidence"])
+                    if s.get("confidence") is not None
+                    else None,
                     "skill_id": str(s.get("skill_id", "")),
                     "variant": str(s.get("variant", "orig")),
                     "band": str(s.get("band", "medium")),
@@ -171,38 +175,71 @@ def build_duckdb(
     items_df = pd.DataFrame(
         item_rows,
         columns=[
-            "item_id", "group_id", "scene_id", "parent_scene_id", "skill_id",
-            "variant", "persona", "band", "difficulty_score", "answer",
-            "o1_answer", "o2_answer", "oracle_agree", "severity_rule",
-            "n_rooms", "n_exits", "loop_density", "n_blocked", "n_hazards",
-            "clutter", "label_density", "degradation", "resolution_long_side",
+            "item_id",
+            "group_id",
+            "scene_id",
+            "parent_scene_id",
+            "skill_id",
+            "variant",
+            "persona",
+            "band",
+            "difficulty_score",
+            "answer",
+            "o1_answer",
+            "o2_answer",
+            "oracle_agree",
+            "severity_rule",
+            "n_rooms",
+            "n_exits",
+            "loop_density",
+            "n_blocked",
+            "n_hazards",
+            "clutter",
+            "label_density",
+            "degradation",
+            "resolution_long_side",
         ],
     )
     scores_df = pd.DataFrame(
         score_rows,
         columns=[
-            "run_id", "item_id", "model_id", "prompt_variant", "correct",
-            "score_value", "severity", "failure_modes_json", "abstained",
-            "confidence", "skill_id", "variant", "band", "persona", "group_id",
+            "run_id",
+            "item_id",
+            "model_id",
+            "prompt_variant",
+            "correct",
+            "score_value",
+            "severity",
+            "failure_modes_json",
+            "abstained",
+            "confidence",
+            "skill_id",
+            "variant",
+            "band",
+            "persona",
+            "group_id",
         ],
     )
     responses_df = pd.DataFrame(
         resp_rows,
         columns=[
-            "run_id", "item_id", "model_id", "prompt_variant", "parse_ok",
-            "format_failure", "latency_ms", "source", "error",
+            "run_id",
+            "item_id",
+            "model_id",
+            "prompt_variant",
+            "parse_ok",
+            "format_failure",
+            "latency_ms",
+            "source",
+            "error",
         ],
     )
     probe_df = pd.DataFrame(
         probe_rows,
         columns=["run_id", "item_id", "model_id", "edge_f1", "graph_exact", "wall_f1"],
     )
-    rejections_df = pd.DataFrame(
-        rej_rows, columns=["scene_id", "item_id", "gate", "reason_code"]
-    )
-    gates_df = pd.DataFrame(
-        gate_rows, columns=["item_id", "gate", "passed", "reason_code"]
-    )
+    rejections_df = pd.DataFrame(rej_rows, columns=["scene_id", "item_id", "gate", "reason_code"])
+    gates_df = pd.DataFrame(gate_rows, columns=["item_id", "gate", "passed", "reason_code"])
 
     con = duckdb.connect(str(out))
     try:
