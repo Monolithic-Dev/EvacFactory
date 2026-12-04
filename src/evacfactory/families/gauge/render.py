@@ -107,7 +107,12 @@ def render(
                 LabelBox(
                     element_id=dial.id,
                     text=txt,
-                    bbox_px=[int(tb[0] // 2), int(tb[1] // 2), int(tb[2] // 2), int(tb[3] // 2)],
+                    bbox_px=[
+                        int(tb[0] // 2),
+                        int(tb[1] // 2),
+                        int((tb[2] + 1) // 2),
+                        int((tb[3] + 1) // 2),
+                    ],
                 )
             )
             cur += dial.tick
@@ -121,7 +126,7 @@ def render(
 
         # Dial label at bottom center
         title_txt = f"{dial.label} ({dial.unit})"
-        ty = cy + int(rad * 0.62)
+        ty = cy + rad + int(cell_h * 0.055)
         draw.text((cx, ty), title_txt, fill=(15, 23, 42), font=font_title, anchor="mm")
         tb_t = draw.textbbox((cx, ty), title_txt, font=font_title, anchor="mm")
         label_boxes.append(
@@ -131,8 +136,8 @@ def render(
                 bbox_px=[
                     int(tb_t[0] // 2),
                     int(tb_t[1] // 2),
-                    int(tb_t[2] // 2),
-                    int(tb_t[3] // 2),
+                    int((tb_t[2] + 1) // 2),
+                    int((tb_t[3] + 1) // 2),
                 ],
             )
         )

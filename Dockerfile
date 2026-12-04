@@ -1,4 +1,4 @@
-FROM node:20-slim AS web-builder
+FROM node:22-slim AS web-builder
 WORKDIR /web
 COPY web/package*.json ./
 RUN npm ci
