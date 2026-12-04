@@ -45,7 +45,7 @@ def test_tier1_build_worker_writes_complete_group(tmp_path: Path) -> None:
             out_dir_str=str(tmp_path),
         )
     )
-    assert any(item.skill_id not in {SkillId.SK01_REACHABILITY} for item in outcome.items)
+    assert any(item.skill_id == SkillId.SK03_DISTANCE for item in outcome.items)
     for original in (item for item in outcome.items if item.variant == Variant.ORIG):
         variants = {
             item.variant: item for item in outcome.items if item.group_id == original.group_id

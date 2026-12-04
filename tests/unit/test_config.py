@@ -18,10 +18,11 @@ def test_knobs_default_valid() -> None:
     assert cfg.knobs["style"].default == "cad"
 
 
-def test_models_yaml_placeholders_parse() -> None:
+def test_models_yaml_pricing_parses() -> None:
     cfg = load_models_config(Path("configs/models.yaml"))
     assert len(cfg.models) >= 4
-    assert all(m.usd_per_mtok_in is None for m in cfg.models)
+    for model in cfg.models:
+        assert (model.usd_per_mtok_in is None) == (model.usd_per_mtok_out is None)
 
     sev = load_severity(Path("configs/severity.yaml"))
     assert "exit_choice" in sev.rules

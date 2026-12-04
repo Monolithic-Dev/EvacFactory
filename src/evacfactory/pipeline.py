@@ -30,7 +30,7 @@ from evacfactory.core.version import SCHEMA_VERSION, git_short_hash
 from evacfactory.families.evac.knobs import EvacKnobs
 from evacfactory.families.evac.layout import GenFail
 from evacfactory.families.evac.oracle.graph import best_route, door_midpoint
-from evacfactory.families.evac.render import render
+from evacfactory.families.evac.render import render as render_evac
 from evacfactory.families.evac.render.cad import RenderTooDense
 from evacfactory.families.evac.render.overlay import draw_overlay
 from evacfactory.families.evac.sampler import ALL_SKILLS, Sampler, build_group, plan_skills
@@ -131,7 +131,7 @@ def _route_polyline_px(
 
 def _render_twin(twin: TwinResult, out_dir: Path) -> GateContext:
     scene, item = twin.scene, twin.item
-    rendered = render(scene, out_dir)
+    rendered = render_evac(scene, out_dir)
     meta = rendered.render_meta
     idbuf, flags = rasterize(
         scene, meta.px_per_cell, tuple(meta.plan_origin_px), (meta.width_px, meta.height_px)
@@ -184,7 +184,7 @@ def process_scene(args: ProcessArgs) -> SceneOutcome:
     funnel["G01"] += 1
 
     try:
-        res = render(scene, out_dir, content_addressed=True)
+        res = render_evac(scene, out_dir, content_addressed=True)
     except RenderTooDense:
         return SceneOutcome(
             index=args.index,
@@ -375,7 +375,7 @@ def generate_items(
         img_sha = ""
         if render and out_dir is not None:
             try:
-                res = render(scene, out_dir, content_addressed=True)
+                res = render_evac(scene, out_dir, content_addressed=True)
                 img_rel = str(res.image_path.relative_to(out_dir)).replace("\\", "/")
                 img_sha = res.image_sha256
             except RenderTooDense:
