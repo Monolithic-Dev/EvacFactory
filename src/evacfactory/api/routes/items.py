@@ -56,6 +56,26 @@ def _find_model_cfg(model_id: str) -> ModelEntry:
     return ModelEntry(id=model_id, provider="openai_compat", api_model=model_id)
 
 
+@router.get("/items")
+async def list_items(
+    skill_id: str | None = Query(default=None),
+    persona: str | None = Query(default=None),
+    limit: int = Query(default=200, ge=1, le=500),
+    store: BuildStore = Depends(get_store),
+) -> list[dict[str, Any]]:
+    """List public item summaries in the active build store."""
+    out: list[dict[str, Any]] = []
+    for item in store.list_items():
+        if skill_id and item.skill_id.value != skill_id:
+            continue
+        if persona and item.persona.value != persona:
+            continue
+        out.append(PublicItem.from_item(item).model_dump())
+        if len(out) >= limit:
+            break
+    return out
+
+
 @router.get("/items/{item_id}")
 async def get_item(
     item_id: str,
