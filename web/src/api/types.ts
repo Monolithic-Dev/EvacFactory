@@ -167,7 +167,7 @@ export interface GaugeSample {
   options?: string[] | null;
   o1_answer: unknown;
   o2_answer: unknown;
-  agree: boolean;
+  agree: boolean | null;
   image_data_url: string;
 }
 

@@ -78,7 +78,6 @@ class GaugePlugin:
             "G01_schema",
             "G04_visibility",
             "G05_ocr",
-            "G09_dedup",
             "G12_determinism",
         )
 

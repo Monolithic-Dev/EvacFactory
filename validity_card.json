@@ -28,7 +28,7 @@
     "conformance": true,
     "family": "gauge",
     "n_items": 0,
-    "oracle2_status": "implemented"
+    "oracle2_status": "not_implemented"
   },
   "variation": {
     "n_items": 24,

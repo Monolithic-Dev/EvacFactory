@@ -138,12 +138,16 @@ export function About() {
                 </span>
                 <span
                   className={`rounded border px-2 py-0.5 font-semibold ${
-                    gauge.agree
+                    gauge.agree === null
+                      ? 'border-slate-700 bg-slate-900 text-slate-300'
+                      : gauge.agree
                       ? 'border-emerald-500/40 bg-emerald-950/60 text-emerald-300'
                       : 'border-rose-500/40 bg-rose-950/60 text-rose-300'
                   }`}
                 >
-                  {gauge.agree ? 'Oracle 1 == Oracle 2 (SVD) ✓' : 'Oracle Mismatch ✗'}
+                  {gauge.agree === null
+                    ? 'Oracle 2 answer unavailable'
+                    : gauge.agree ? 'Oracles agree' : 'Oracle mismatch'}
                 </span>
               </div>
               <p className="text-sm font-medium text-white">{gauge.question_text}</p>

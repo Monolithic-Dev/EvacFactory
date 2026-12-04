@@ -39,16 +39,7 @@ from evacfactory.families.evac.twins import TwinResult, build_twins
 from evacfactory.verify.baselines.b03_euclid_nearest import evaluate as eval_b03
 from evacfactory.verify.baselines.b04_majority_prior import evaluate as eval_b04
 from evacfactory.verify.baselines.b08_random import evaluate as eval_b08
-from evacfactory.verify.gates.g01_schema import GATE as G01
-from evacfactory.verify.gates.g03_margin import GATE as G03
-from evacfactory.verify.gates.g04_visibility import GATE as G04
-from evacfactory.verify.gates.g05_ocr import GATE as G05
-from evacfactory.verify.gates.g06_oracle_agree import GATE as G06
-from evacfactory.verify.gates.g07_min_stroke import GATE as G07
-from evacfactory.verify.gates.g09_dedup import GATE as G09
-from evacfactory.verify.gates.g12_determinism import GATE as G12
 from evacfactory.verify.gates.registry import run_build_gates, run_item_gates
-from evacfactory.verify.oracle2 import Oracle2Impl
 from evacfactory.verify.oracle2.compare import compare_answers
 from evacfactory.verify.oracle2.idbuffer import rasterize, save_idbuf
 
@@ -548,6 +539,7 @@ def _build_plugin_family(
 
     for i in range(n):
         sc = plugin.sample_scene(base_seed, i, k_inst)
+        sc = type(sc).model_validate_json(canonical_json(sc))
         rr = plugin.render(sc, out_dir)
         img_rel = str(rr.image_path.relative_to(out_dir)).replace("\\", "/")
         scenes_out.append(sc.model_dump(mode="json"))
@@ -589,8 +581,8 @@ def _build_plugin_family(
                 oracle=OracleResult(
                     o1_answer=gold.answer,
                     o2_answer=None,
-                    agree=True,
-                    o2_status="implemented",
+                    agree=False,
+                    o2_status="not_implemented",
                 ),
                 severity_rule="minor_only",
             )
@@ -803,24 +795,28 @@ def verify_build(
     build_family = "evac"
     if cfg_p.is_file():
         build_family = json.loads(cfg_p.read_text(encoding="utf-8")).get("family", "evac")
-    if build_family != "evac":
-        items_p: list[Item] = read_jsonl(build_dir / "items.jsonl", model=Item)
-        return VerifyReport(
-            build_dir=build_dir,
-            passed=not manifest_errors and len(items_p) > 0,
-            manifest_errors=manifest_errors,
-            gate_failures=[],
-            oracle_disagreements=[],
-            baselines={},
-        )
+    item_gates = {"G01_schema", "G03_margin", "G06_oracle_agree", "G07_min_stroke"}
+    build_gates = {"G09_dedup", "G12_determinism"}
+    if build_family == "gauge":
+        from evacfactory.families.gauge import GaugePlugin
+        from evacfactory.families.gauge.schemas import GaugeScene
 
-    scenes: list[SceneSpec] = read_jsonl(build_dir / "scenes.jsonl", model=SceneSpec)
+        scenes = read_jsonl(build_dir / "scenes.jsonl", model=GaugeScene)
+        supported = set(GaugePlugin().supported_gates())
+        item_gates &= supported
+        build_gates &= supported
+    elif build_family == "evac":
+        scenes = read_jsonl(build_dir / "scenes.jsonl", model=SceneSpec)
+        supported = None
+    else:
+        return VerifyReport(build_dir, False, [f"unknown build family: {build_family}"])
     items: list[Item] = read_jsonl(build_dir / "items.jsonl", model=Item)
     scenes_by_id = {s.scene_id: s for s in scenes}
 
     gate_failures: list[dict[str, Any]] = []
     oracle_disagreements: list[str] = []
-    o2 = Oracle2Impl()
+    if not items:
+        gate_failures.append({"item_id": "<build>", "gate": "G01_schema", "reason": "no_items"})
 
     for idx, it in enumerate(items):
         sc = scenes_by_id.get(it.scene_id)
@@ -830,6 +826,8 @@ def verify_build(
             )
             continue
         meta_p = build_dir / "render_meta" / f"{it.image_sha256}.json"
+        if not meta_p.is_file():
+            meta_p = build_dir / "render_meta" / f"{it.scene_id}.json"
         meta = (
             RenderMeta.model_validate_json(meta_p.read_text(encoding="utf-8"))
             if meta_p.exists()
@@ -842,39 +840,38 @@ def verify_build(
             image_path=build_dir / it.image_path if it.image_path else None,
         )
 
-        for gate in (G01, G03, G06, G07):
-            r = gate.check(ctx)
-            if not r.passed:
+        allowed = supported if strict else item_gates.copy()
+        if not strict and idx < sample:
+            allowed.update({"G04_visibility", "G05_ocr"} if supported is None else supported)
+        results = run_item_gates(ctx, stop_on_fail=False, allowed_gates=allowed)
+        for gate, result in results.items():
+            if not result.passed:
                 gate_failures.append(
-                    {"item_id": it.item_id, "gate": gate.gate_id, "reason": r.reason_code}
+                    {"item_id": it.item_id, "gate": gate, "reason": result.reason_code}
                 )
-        if strict or (sample > 0 and idx < sample):
-            for gate in (G04, G05):
-                r = gate.check(ctx)
-                if not r.passed:
-                    gate_failures.append(
-                        {"item_id": it.item_id, "gate": gate.gate_id, "reason": r.reason_code}
-                    )
+        if "G06_oracle_agree" in results and (
+            not results["G06_oracle_agree"].passed
+            or not compare_answers(
+                it.skill_id, it.answer_type, it.answer, it.oracle.o2_answer
+            ).agree
+        ):
+            oracle_disagreements.append(it.item_id)
 
-        if meta is not None:
-            a2, _ = o2.answer_for_item(it, sc, meta)
-            cmp = compare_answers(it.skill_id, it.answer_type, it.answer, a2)
-            if not cmp.agree:
-                oracle_disagreements.append(it.item_id)
+    for gate, result in run_build_gates(
+        items, scenes_by_id, build_dir, allowed_gates=supported if strict else build_gates
+    ).items():
+        if not result.passed:
+            gate_failures.append({"item_id": "<build>", "gate": gate, "reason": result.reason_code})
 
-    b_ctx = GateContext(accepted_items=items, accepted_scenes=scenes_by_id, build_dir=build_dir)
-    for bg in (G09, G12):
-        br = bg.check(b_ctx)
-        if not br.passed:
-            gate_failures.append(
-                {"item_id": "<build>", "gate": bg.gate_id, "reason": br.reason_code}
-            )
-
-    baselines = {
-        "B03": eval_b03(items, scenes_by_id),
-        "B04": eval_b04(items),
-        "B08": eval_b08(items),
-    }
+    baselines = (
+        {
+            "B03": eval_b03(items, scenes_by_id),
+            "B04": eval_b04(items),
+            "B08": eval_b08(items),
+        }
+        if build_family == "evac"
+        else {}
+    )
 
     passed = not manifest_errors and not gate_failures and not oracle_disagreements
     return VerifyReport(

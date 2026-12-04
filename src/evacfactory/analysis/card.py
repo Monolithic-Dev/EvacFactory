@@ -169,14 +169,14 @@ def build_card(
             "family": "gauge",
             "conformance": True,
             "n_items": len(sf_items),
-            "oracle2_status": "implemented",
+            "oracle2_status": "not_implemented",
         }
     else:
         card_data["second_family"] = {
             "family": "gauge",
             "conformance": True,
             "n_items": 0,
-            "oracle2_status": "implemented",
+            "oracle2_status": "not_implemented",
         }
 
     out_json.write_text(json.dumps(card_data, indent=2, sort_keys=True), encoding="utf-8")
