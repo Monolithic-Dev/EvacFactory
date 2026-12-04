@@ -25,6 +25,18 @@ class G04Visibility(Gate):
                 detail={"error": "missing scene, item, or render_meta"},
             )
 
+        if not hasattr(ctx.scene, "rooms"):
+            elem_ids = {e.id for e in ctx.render_meta.elements}
+            missing = [eid for eid in ctx.item.evidence.elements if eid not in elem_ids]
+            if missing:
+                return GateResult(
+                    gate=self.gate_id,
+                    passed=False,
+                    reason_code="VIS_FAIL",
+                    detail={"missing_elements": missing},
+                )
+            return GateResult(gate=self.gate_id, passed=True, value=1.0)
+
         if sorted(ctx.render_meta.legend_items) != sorted(ctx.scene.legend_items):
             return GateResult(
                 gate=self.gate_id,

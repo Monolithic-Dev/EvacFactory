@@ -485,11 +485,7 @@ def _build_plugin_family(
         sel = set(skills)
         all_skills = [s for s in all_skills if str(s.skill_id) in sel]
 
-    allowed = (
-        plugin.supported_gates()
-        if hasattr(plugin, "supported_gates")
-        else None
-    )
+    allowed = plugin.supported_gates() if hasattr(plugin, "supported_gates") else None
     scenes_out: list[dict[str, Any]] = []
     scenes_by_id: dict[str, Any] = {}
     items_out: list[Item] = []
@@ -558,10 +554,12 @@ def _build_plugin_family(
                 if failed:
                     rejections_out.append(
                         Rejection(
+                            record_id=f"rej-{len(rejections_out) + 1:05d}",
                             scene_id=sc.scene_id,
                             item_id=it.item_id,
                             gate=failed[0].gate,
                             reason_code=failed[0].reason_code or "GATE_FAIL",
+                            ts="2026-12-04T00:00:00Z",
                         )
                     )
                     continue
@@ -569,24 +567,31 @@ def _build_plugin_family(
 
     write_jsonl(out_dir / "scenes.jsonl", scenes_out)
     write_jsonl(out_dir / "items.jsonl", [it.model_dump(mode="json") for it in items_out])
-    write_jsonl(
-        out_dir / "rejections.jsonl", [r.model_dump(mode="json") for r in rejections_out]
-    )
+    write_jsonl(out_dir / "rejections.jsonl", [r.model_dump(mode="json") for r in rejections_out])
     ensure_dir(out_dir / "gates")
     (out_dir / "gates" / "summary.json").write_text(
         json.dumps(
-            {"n_scenes": len(scenes_out), "n_items": len(items_out), "n_rejections": len(rejections_out)},
+            {
+                "n_scenes": len(scenes_out),
+                "n_items": len(items_out),
+                "n_rejections": len(rejections_out),
+            },
             indent=2,
         ),
         encoding="utf-8",
     )
-    _write_manifest(out_dir, build_id=build_id, cfg_hash=cfg_hash)
+    _write_manifest(build_id, cfg_hash, out_dir)
     return BuildReport(
         build_id=build_id,
         out_dir=out_dir,
         n_scenes=len(scenes_out),
         n_items=len(items_out),
         n_rejections=len(rejections_out),
+        funnel={
+            "n_scenes": len(scenes_out),
+            "n_items": len(items_out),
+            "n_rejections": len(rejections_out),
+        },
         wall_s=time.monotonic() - t0,
     )
 

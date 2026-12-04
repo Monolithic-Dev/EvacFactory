@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0",
+  "scene_id": "gauge-s0008-n0004",
+  "family": "gauge",
+  "dials": [
+    {
+      "id": "D01",
+      "label": "G1",
+      "min": 0.0,
+      "max": 120.0,
+      "unit": "C",
+      "value": 98.872,
+      "red_lo": 90.2426,
+      "red_hi": 120.0,
+      "tick": 20.0
+    },
+    {
+      "id": "D02",
+      "label": "G2",
+      "min": 0.0,
+      "max": 120.0,
+      "unit": "C",
+      "value": 112.11,
+      "red_lo": 103.8562,
+      "red_hi": 120.0,
+      "tick": 20.0
+    },
+    {
+      "id": "D03",
+      "label": "G3",
+      "min": 0.0,
+      "max": 250.0,
+      "unit": "V",
+      "value": 202.95,
+      "red_lo": 212.9684,
+      "red_hi": 250.0,
+      "tick": 50.0
+    },
+    {
+      "id": "D04",
+      "label": "G4",
+      "min": 0.0,
+      "max": 120.0,
+      "unit": "C",
+      "value": 104.95,
+      "red_lo": 100.1841,
+      "red_hi": 120.0,
+      "tick": 20.0
+    }
+  ],
+  "clutter_seed": 41266
+}
