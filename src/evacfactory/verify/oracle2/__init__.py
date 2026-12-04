@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from evacfactory.core.plugin import Oracle2
-from evacfactory.core.schemas import Item, Question, RenderMeta, SceneSpec
+from evacfactory.core.schemas import Item, Question, RenderMeta, SceneSpec, SkillId
 from evacfactory.core.version import git_short_hash
 from evacfactory.verify.oracle2.extract import Structure, extract_structure
 from evacfactory.verify.oracle2.idbuffer import ElementIndex, rasterize
@@ -39,11 +40,16 @@ class Oracle2Impl(Oracle2):
     ) -> tuple[Any, str]:
         structure = self.extract_for_item(scene, render_meta)
         labels_by_room = {r.id: r.label for r in scene.rooms}
+        params: dict[str, Any] = {"labels_by_room": labels_by_room}
+        if item.skill_id == SkillId.SK03_DISTANCE:
+            exit_match = re.search(r"\bExit\s+([A-E])\b", item.question_text, re.IGNORECASE)
+            if exit_match:
+                params["exit"] = exit_match[1].upper()
         ans = solve_px(
             structure,
             item.skill_id,
             item.persona,
-            params={"labels_by_room": labels_by_room},
+            params=params,
         )
         return ans, git_short_hash()
 

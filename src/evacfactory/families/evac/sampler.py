@@ -74,12 +74,12 @@ class Sampler:
 
     def __init__(self, quotas: Quotas | None = None) -> None:
         self.quotas = quotas or Quotas()
-        self.counts: dict[SkillId, dict[str, int]] = {sid: {} for sid in TIER0_SKILLS}
-        self.totals: dict[SkillId, int] = {sid: 0 for sid in TIER0_SKILLS}
-        self.mh_totals: dict[SkillId, int] = {sid: 0 for sid in TIER0_SKILLS}
-        self.mh_decoys: dict[SkillId, int] = {sid: 0 for sid in TIER0_SKILLS}
+        self.counts: dict[SkillId, dict[str, int]] = {sid: {} for sid in ALL_SKILLS}
+        self.totals: dict[SkillId, int] = {sid: 0 for sid in ALL_SKILLS}
+        self.mh_totals: dict[SkillId, int] = {sid: 0 for sid in ALL_SKILLS}
+        self.mh_decoys: dict[SkillId, int] = {sid: 0 for sid in ALL_SKILLS}
         self.sk06_sensitive: int = 0
-        self.skipped: dict[SkillId, int] = {sid: 0 for sid in TIER0_SKILLS}
+        self.skipped: dict[SkillId, int] = {sid: 0 for sid in ALL_SKILLS}
 
     def accept(
         self,

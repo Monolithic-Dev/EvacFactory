@@ -108,7 +108,8 @@ def _generate_live_group_sync(
     raw_items: list[tuple[SceneSpec, Item]] = [(scene, orig_item)]
     if len(req.variants) > 1:
         twins = build_twins(scene, orig_item, sk, streams.questions)
-        for tw_scene, tw_item in twins:
+        for twin in twins.values():
+            tw_scene, tw_item = twin.scene, twin.item
             if tw_item.variant in req.variants:
                 scenes_to_reg.append(tw_scene)
                 raw_items.append((tw_scene, tw_item))

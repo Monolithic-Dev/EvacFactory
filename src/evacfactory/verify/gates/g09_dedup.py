@@ -36,6 +36,8 @@ class G09Dedup(Gate):
         dup_struct: list[str] = []
 
         for it in items:
+            if it.parent_scene_id is not None:
+                continue
             sc = scenes.get(it.scene_id)
             if sc is None:
                 continue
@@ -51,6 +53,8 @@ class G09Dedup(Gate):
             phashes: list[tuple[str, str, imagehash.ImageHash]] = []
             seen_scenes: set[str] = set()
             for it in items:
+                if it.parent_scene_id is not None:
+                    continue
                 if it.scene_id in seen_scenes or not it.image_path:
                     continue
                 seen_scenes.add(it.scene_id)

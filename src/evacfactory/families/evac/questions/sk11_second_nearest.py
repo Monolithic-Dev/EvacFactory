@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from evacfactory.core.constants import ANS_NO_EXIT
 from evacfactory.core.schemas import (
     AnswerType,
     Evidence,
@@ -49,6 +50,8 @@ class Sk11SecondNearest(BaseSkill):
     def solve(self, scene: SceneSpec, question: Question) -> Gold:
         dists = exit_distances(scene, persona=self.persona)
         finite = sorted((d, lbl) for lbl, d in dists.items() if math.isfinite(d))
+        if len(finite) < 2:
+            return Gold(answer=ANS_NO_EXIT, evidence=Evidence(elements=[], min_visibility=1.0))
         d2, lbl2 = finite[1]
         dp = best_route(scene, self.persona, lbl2)
         ev = self.evidence_for_route(scene, dp)

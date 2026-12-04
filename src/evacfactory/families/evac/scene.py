@@ -140,10 +140,10 @@ class EvacPlugin(Plugin):
         return sample_scene(base_seed, index, knobs=ek)
 
     def render(self, scene: SceneSpecBase, out_dir: Path) -> RenderResult:
-        from evacfactory.families.evac.render.cad import render_cad
+        from evacfactory.families.evac.render import render
 
         assert isinstance(scene, SceneSpec)
-        res = render_cad(scene, out_dir)
+        res = render(scene, out_dir)
         return RenderResult(
             image_path=res.image_path,
             image_sha256=res.render_meta.image_sha256,
