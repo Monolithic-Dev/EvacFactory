@@ -1,14 +1,14 @@
 # EvacFactory
 
-**A reproducible benchmark for visual reasoning on evacuation floor plans.**
+![EvacFactory banner with a schematic floor plan and highlighted route](docs/images/evacfactory-banner.webp)
 
-EvacFactory generates synthetic floor plans, asks questions about them, and scores how models respond when the visual evidence changes. Each accepted evacuation item pairs a rendered image and question with a ground-truth answer, evidence, and verification records. A second task family applies the same plugin interface to industrial gauge panels.
+**A reproducible benchmark for visual reasoning on synthetic evacuation floor plans.** Generate seeded scenes, verify answers against graph and pixel evidence, and measure whether a model changes its answer when the diagram changes.
 
-Built for **Innodata AI Hackathon 2026, Challenge 02 · Visual Task Factory** by [Monolithic-Dev](https://github.com/Monolithic-Dev).
+Innodata AI Hackathon 2026 · Challenge 02 · [Monolithic-Dev](https://github.com/Monolithic-Dev)
 
-[Quickstart](#quickstart) · [Platform](#platform) · [Architecture](#architecture) · [Benchmark evidence](#benchmark-evidence) · [Development](#development) · [Documentation](#documentation)
+[Quickstart](#quickstart) · [Platform](#platform) · [Architecture](#architecture) · [Benchmark evidence](#benchmark-evidence) · [Development](#development)
 
-![EvacFactory Exam Hall showing a synthetic floor plan, question, and evidence controls](docs/images/exam-hall.png)
+[CI runs](https://github.com/Monolithic-Dev/innodata-ai-hack/actions/workflows/ci.yml) · [Pilot report](reports/pilot/README.md) · [API reference](docs/api-spec.md) · [MIT license](LICENSE)
 
 ## Why EvacFactory
 
@@ -63,6 +63,8 @@ uv run evacfactory verify --build data/builds/example-t1 --strict
 The checked-in replay samples are packaged for the demo. Use a generated build with a manifest when running `verify`.
 
 ## Platform
+
+![EvacFactory Exam Hall showing a synthetic floor plan, question, and evidence controls](docs/images/exam-hall.png)
 
 - **Exam Hall** opens a seeded or recorded scene. Switch skills and personas, inspect the evidence overlay, try a door flip, or score an answer manually. Model responses are labeled by source when available.
 - **Results** shows scored runs, skill-by-difficulty accuracy with intervals, group consistency, and failure diagnostics. This page uses the reports configured for the served build.
@@ -193,6 +195,23 @@ These figures describe the small replay fixture served by the default demo.
 | Package or serve a demonstration | `evacfactory export-replay`, `evacfactory serve` |
 
 Use `uv run evacfactory <command> --help` for supported flags. Provider IDs and inference settings are defined in [configs/models.yaml](configs/models.yaml). Supply provider credentials through environment variables using [.env.example](.env.example) as a reference. Use `--dry-run` to inspect a live evaluation estimate before sending requests.
+
+### Evaluate and report on a build
+
+The first command previews the evaluation for up to 65 items, sampled in whole question groups. To run the evaluation, configure the provider credentials and remove `--dry-run`. Give each new run its own ID.
+
+```sh
+uv run evacfactory eval --build data/builds/example-t1 --models claude-haiku-4-5-20251001 --sample 65 --run-id example-eval --max-usd 1 --dry-run
+```
+
+Once a run has scored responses, generate the analysis and the matching Validity Card:
+
+```sh
+uv run evacfactory analyze --build data/builds/example-t1 --runs data/runs/example-eval --out data/builds/example-reports
+uv run evacfactory card --build data/builds/example-t1 --runs data/runs/example-eval --out data/builds/example-reports/VALIDITY_CARD.md --reports data/builds/example-reports
+```
+
+### HTTP API
 
 The API is versioned under `/api/v1`. Common endpoints include `GET /health`, `GET /items`, `GET /items/{item_id}/proof`, `POST /items/{item_id}/score`, `POST /edits`, `GET /results/summary`, and `GET /validity-card`. See the [API and CLI reference](docs/api-spec.md) for request and response details.
 
