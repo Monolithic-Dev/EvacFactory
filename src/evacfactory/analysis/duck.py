@@ -67,7 +67,7 @@ def build_duckdb(
                     "group_id": it.group_id,
                     "scene_id": it.scene_id,
                     "parent_scene_id": it.parent_scene_id or "",
-                    "skill_id": it.skill_id.value,
+                    "skill_id": str(it.skill_id),
                     "variant": it.variant.value,
                     "persona": it.persona.value,
                     "band": it.difficulty.band.value,

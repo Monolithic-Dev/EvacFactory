@@ -45,7 +45,7 @@ def render(
     n = max(1, len(scene.dials))
     cols = math.ceil(math.sqrt(n))
     rows = math.ceil(n / cols)
-    long_side = scene.render.resolution_long_side
+    long_side = int(scene.resolution_long_side)
     w1 = long_side
     h1 = max(512, int(round(long_side * (rows / cols))))
     if h1 > long_side:
@@ -105,7 +105,7 @@ def render(
             tb = draw.textbbox((lx, ly), txt, font=font_tick, anchor="mm")
             label_boxes.append(
                 LabelBox(
-                    id=f"{dial.id}_tick_{txt}",
+                    element_id=dial.id,
                     text=txt,
                     bbox_px=[int(tb[0] // 2), int(tb[1] // 2), int(tb[2] // 2), int(tb[3] // 2)],
                 )
@@ -126,9 +126,14 @@ def render(
         tb_t = draw.textbbox((cx, ty), title_txt, font=font_title, anchor="mm")
         label_boxes.append(
             LabelBox(
-                id=dial.id,
+                element_id=dial.id,
                 text=title_txt,
-                bbox_px=[int(tb_t[0] // 2), int(tb_t[1] // 2), int(tb_t[2] // 2), int(tb_t[3] // 2)],
+                bbox_px=[
+                    int(tb_t[0] // 2),
+                    int(tb_t[1] // 2),
+                    int(tb_t[2] // 2),
+                    int(tb_t[3] // 2),
+                ],
             )
         )
 
