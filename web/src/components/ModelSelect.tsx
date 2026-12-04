@@ -37,14 +37,14 @@ export function ModelSelect({
   }, [asking]);
 
   return (
-    <div className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-      <label className="flex flex-1 flex-col gap-1 text-xs text-slate-300">
-        <span>Model</span>
+    <div className="flex flex-wrap items-end gap-2.5 rounded-2xl border border-slate-800/90 bg-slate-900/75 p-3.5 shadow-lg shadow-black/20 backdrop-blur">
+      <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs text-slate-300">
+        <span className="font-medium text-slate-400">Model Under Test</span>
         <select
           data-testid="model-select"
           value={selectedModel}
           onChange={(e) => onModelChange(e.target.value)}
-          className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-slate-100 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400"
+          className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/50"
         >
           {models.length === 0 && <option value="sample-replay-model">sample-replay-model</option>}
           {models.map((m) => (
@@ -56,15 +56,15 @@ export function ModelSelect({
       </label>
 
       <label className="flex flex-col gap-1 text-xs text-slate-300">
-        <span>Prompt</span>
+        <span className="font-medium text-slate-400">Prompt Strategy</span>
         <select
           value={promptVariant}
           onChange={(e) => onPromptChange(e.target.value as 'p1' | 'p2' | 'p3')}
-          className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-slate-100 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400"
+          className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/50"
         >
-          <option value="p1">p1 (Direct)</option>
-          <option value="p2">p2 (CoT)</option>
-          <option value="p3">p3 (Strict JSON)</option>
+          <option value="p1">p1 · Direct</option>
+          <option value="p2">p2 · Chain-of-Thought</option>
+          <option value="p3">p3 · Strict JSON</option>
         </select>
       </label>
 
@@ -72,16 +72,17 @@ export function ModelSelect({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-md border border-rose-500/60 bg-rose-950/70 px-3 py-1.5 text-sm font-semibold text-rose-200 hover:bg-rose-900/70 focus:outline-none focus:ring-2 focus:ring-rose-400"
+          className="inline-flex items-center gap-2 rounded-lg border border-rose-500/60 bg-rose-950/70 px-3.5 py-1.5 text-sm font-semibold text-rose-200 transition hover:bg-rose-900/70 focus:outline-none focus:ring-2 focus:ring-rose-400"
         >
-          Cancel ({elapsed}s)
+          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-rose-200/30 border-t-rose-200" />
+          <span>Cancel ({elapsed}s)</span>
         </button>
       ) : (
         <button
           type="button"
           data-testid="ask-model-btn"
           onClick={onAsk}
-          className="rounded-md bg-emerald-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+          className="rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-1.5 text-sm font-semibold text-white shadow-md shadow-emerald-950/40 transition hover:from-emerald-500 hover:to-teal-500 focus:outline-none focus:ring-2 focus:ring-emerald-400"
         >
           Ask Model
         </button>

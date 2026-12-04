@@ -30,6 +30,8 @@ export function ExamHall({ onFallbackReplay, addToast }: ExamHallProps) {
   const [style, setStyle] = useState<'cad' | 'blueprint' | 'sketch'>('cad');
 
   const [loading, setLoading] = useState(true);
+  const [catalog, setCatalog] = useState<PublicItem[]>([]);
+  const [sampleIdx, setSampleIdx] = useState(0);
   const [items, setItems] = useState<PublicItem[]>([]);
   const [activeItem, setActiveItem] = useState<PublicItem | null>(null);
   const [renderMeta, setRenderMeta] = useState<RenderMeta | null>(null);
@@ -99,6 +101,12 @@ export function ExamHall({ onFallbackReplay, addToast }: ExamHallProps) {
   useEffect(() => {
     void loadScene({ useSeed: false });
     api
+      .listItems()
+      .then((list) => {
+        setCatalog(list);
+      })
+      .catch(() => {});
+    api
       .getModels()
       .then((ms) => {
         setModels(ms);
@@ -107,6 +115,36 @@ export function ExamHall({ onFallbackReplay, addToast }: ExamHallProps) {
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      if (e.key === 'o' || e.key === 'O') {
+        setShowOverlay((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const selectCatalogIndex = (idx: number) => {
+    if (catalog.length === 0) return;
+    const wrapped = (idx + catalog.length) % catalog.length;
+    const chosen = catalog[wrapped];
+    setSampleIdx(wrapped);
+    setActiveItem(chosen);
+    setSkillId(chosen.skill_id);
+    setPersona(chosen.persona);
+    setBand(chosen.difficulty.band);
+    setAskResult(null);
+    setGoldBanner(null);
+    const groupItems = catalog.filter((c) => c.group_id === chosen.group_id);
+    if (groupItems.length > 0) {
+      setItems(groupItems);
+    }
+    void loadItemExtras(chosen);
+  };
 
   const handlePersonaChange = (p: 'default' | 'wheelchair') => {
     setPersona(p);
@@ -187,6 +225,10 @@ export function ExamHall({ onFallbackReplay, addToast }: ExamHallProps) {
         band={band}
         style={style}
         loading={loading}
+        sampleIndex={sampleIdx}
+        totalSamples={catalog.length}
+        onPrevSample={() => selectCatalogIndex(sampleIdx - 1)}
+        onNextSample={() => selectCatalogIndex(sampleIdx + 1)}
         onSeedChange={setSeed}
         onSkillChange={setSkillId}
         onPersonaChange={handlePersonaChange}
@@ -209,12 +251,15 @@ export function ExamHall({ onFallbackReplay, addToast }: ExamHallProps) {
         </div>
 
         <div className="flex flex-col gap-3 lg:col-span-6">
-          <div role="tablist" className="flex gap-1 rounded-lg border border-slate-800 bg-slate-900/70 p-1">
+          <div
+            role="tablist"
+            className="flex gap-1 rounded-xl border border-slate-800/90 bg-slate-900/75 p-1 backdrop-blur"
+          >
             {(
               [
                 ['ask', 'Question & Ask'],
-                ['proof', 'Proof'],
-                ['variants', 'Variants'],
+                ['proof', 'Dual-Oracle Proof'],
+                ['variants', `Variants (${items.length}/5)`],
               ] as const
             ).map(([k, label]) => (
               <button
@@ -224,8 +269,10 @@ export function ExamHall({ onFallbackReplay, addToast }: ExamHallProps) {
                 data-testid={`tab-${k}`}
                 aria-selected={tab === k}
                 onClick={() => setTab(k)}
-                className={`flex-1 rounded-md px-3 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400 ${
-                  tab === k ? 'bg-sky-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-sky-400 ${
+                  tab === k
+                    ? 'bg-gradient-to-r from-sky-600 to-cyan-600 text-white shadow-sm'
+                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                 }`}
               >
                 {label}
