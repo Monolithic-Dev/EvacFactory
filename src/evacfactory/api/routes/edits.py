@@ -58,25 +58,24 @@ async def apply_edit_endpoint(
         orig_items[0] if orig_items else None,
     )
 
-    if mode == "replay":
+    if mode == "replay" and orig_item is not None:
         # Look for a precomputed flip twin in the same group
-        if orig_item is not None:
-            group_items = store.get_group_items(orig_item.group_id)
-            for cand in group_items:
-                if cand.variant == Variant.FLIP:
-                    cand_scene = store.get_scene(cand.scene_id)
-                    if (
-                        cand_scene is not None
-                        and cand_scene.edit is not None
-                        and cand_scene.edit.target_id == req.edit.target_id
-                    ):
-                        return EditResponse(
-                            scene_id=cand_scene.scene_id,
-                            items=[PublicItem.from_item(cand)],
-                            gold_changed=cand.answer != orig_item.answer,
-                            oracle_agree=cand.oracle.agree,
-                        )
-        raise mode_not_supported("edit not precomputed in replay mode")
+        group_items = store.get_group_items(orig_item.group_id)
+        for cand in group_items:
+            if cand.variant == Variant.FLIP:
+                cand_scene = store.get_scene(cand.scene_id)
+                if (
+                    cand_scene is not None
+                    and cand_scene.edit is not None
+                    and cand_scene.edit.target_id == req.edit.target_id
+                ):
+                    return EditResponse(
+                        scene_id=cand_scene.scene_id,
+                        items=[PublicItem.from_item(cand)],
+                        gold_changed=cand.answer != orig_item.answer,
+                        oracle_agree=cand.oracle.agree,
+                    )
+        # Fall through to deterministic local geometry + Dual-Oracle edit (no LLM calls needed).
 
     # Live edit
     edited_scene = apply_edit(scene, req.edit, variant=Variant.FLIP, qidx=1)

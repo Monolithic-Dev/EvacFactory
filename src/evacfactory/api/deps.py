@@ -220,9 +220,17 @@ class BuildStore:
         # Also search items belonging to this scene for a matching variant image_sha
         for it in self._items_by_scene.get(scene_id, []):
             if it.variant.value == variant:
-                alt = self.safe_resolve(f"render_meta/{it.scene_id}.json", base=root)
-                if alt.is_file():
-                    return RenderMeta.model_validate_json(alt.read_text(encoding="utf-8"))
+                for rel in (
+                    f"render_meta/{it.image_sha256}.json",
+                    f"render_meta/{it.scene_id}.json",
+                ):
+                    alt = self.safe_resolve(rel, base=root)
+                    if alt.is_file():
+                        return RenderMeta.model_validate_json(alt.read_text(encoding="utf-8"))
+        for it in self._items_by_scene.get(scene_id, []):
+            alt = self.safe_resolve(f"render_meta/{it.image_sha256}.json", base=root)
+            if alt.is_file():
+                return RenderMeta.model_validate_json(alt.read_text(encoding="utf-8"))
         return None
 
     def image_path(self, sha: str) -> Path | None:

@@ -7,6 +7,7 @@ interface ModelSelectProps {
   promptVariant: 'p1' | 'p2' | 'p3';
   asking: boolean;
   comparing?: boolean;
+  disabled?: boolean;
   onModelChange: (id: string) => void;
   onPromptChange: (pv: 'p1' | 'p2' | 'p3') => void;
   onAsk: () => void;
@@ -20,6 +21,7 @@ export function ModelSelect({
   promptVariant,
   asking,
   comparing,
+  disabled,
   onModelChange,
   onPromptChange,
   onAsk,
@@ -87,7 +89,7 @@ export function ModelSelect({
             type="button"
             data-testid="ask-model-btn"
             onClick={onAsk}
-            disabled={comparing}
+            disabled={comparing || disabled}
             className="rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-1.5 text-sm font-semibold text-white shadow-md shadow-emerald-950/40 transition hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-emerald-400"
           >
             Ask Model
@@ -96,7 +98,7 @@ export function ModelSelect({
             <button
               type="button"
               onClick={onCompare}
-              disabled={comparing}
+              disabled={comparing || disabled}
               title="Compare all available models on active item and its counterfactual flip twin"
               className="rounded-lg border border-sky-500/50 bg-sky-950/60 px-3 py-1.5 text-xs font-semibold text-sky-200 transition hover:bg-sky-900/60 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-sky-400"
             >

@@ -29,7 +29,9 @@ async def get_results_summary(run_id: str | None = Query(default=None)) -> Resul
         if p.is_file():
             try:
                 data = json.loads(p.read_text(encoding="utf-8"))
-                return ResultsSummary.model_validate(data)
+                parsed = ResultsSummary.model_validate(data)
+                if parsed.models or parsed.by_skill_band:
+                    return parsed
             except Exception:
                 continue
     return ResultsSummary(models=[], by_skill_band=[], gvs={}, safety={})

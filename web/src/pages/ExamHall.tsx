@@ -210,7 +210,8 @@ export function ExamHall({ onFallbackReplay, addToast }: ExamHallProps) {
 
   const handleCompareAll = async () => {
     if (!activeItem) return;
-    const modelIds = models.length > 0 ? models.map((m) => m.model_id) : [selectedModel];
+    const readyModels = models.filter((m) => m.live || m.replay_items > 0);
+    const modelIds = readyModels.length > 0 ? readyModels.map((m) => m.model_id) : [selectedModel];
     const flipItem = items.find((x) => x.variant === 'flip');
     setComparing(true);
     try {
@@ -336,6 +337,7 @@ export function ExamHall({ onFallbackReplay, addToast }: ExamHallProps) {
                 promptVariant={promptVariant}
                 asking={asking}
                 comparing={comparing}
+                disabled={loading || !activeItem}
                 onModelChange={setSelectedModel}
                 onPromptChange={setPromptVariant}
                 onAsk={() => void handleAsk()}
