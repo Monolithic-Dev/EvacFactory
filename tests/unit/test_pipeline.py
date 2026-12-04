@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from evacfactory.core.schemas import SkillId, Variant
 from evacfactory.pipeline import ProcessArgs, build, process_scene
 
 
@@ -33,3 +34,25 @@ def test_funnel_counts_monotonic(tmp_path: Path) -> None:
     funnel = rep.funnel["funnel"]
     assert funnel["generated"] >= funnel["G01"]
     assert funnel["G08"] >= funnel["final"]
+
+
+def test_tier1_build_worker_writes_complete_group(tmp_path: Path) -> None:
+    outcome = process_scene(
+        ProcessArgs(
+            base_seed=7,
+            index=5,
+            tier=1,
+            out_dir_str=str(tmp_path),
+        )
+    )
+    assert any(item.skill_id == SkillId.SK03_DISTANCE for item in outcome.items)
+    for original in (item for item in outcome.items if item.variant == Variant.ORIG):
+        variants = {
+            item.variant: item for item in outcome.items if item.group_id == original.group_id
+        }
+        if {Variant.FLIP, Variant.DIST} <= variants.keys():
+            assert variants[Variant.FLIP].answer != original.answer
+            assert variants[Variant.DIST].answer == original.answer
+            assert all((tmp_path / item.image_path).is_file() for item in variants.values())
+            return
+    raise AssertionError("expected a validated original, flip, and distractor")

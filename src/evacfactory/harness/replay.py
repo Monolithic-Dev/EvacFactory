@@ -21,11 +21,13 @@ class ReplayStore:
             return
         for resp_file in sorted(runs_dir.glob("*/responses.jsonl")):
             for resp in iter_jsonl(resp_file, model=Response):
-                self._store[(resp.item_id, resp.model_id, resp.prompt_variant)] = resp
+                if resp.error is None:
+                    self._store[(resp.item_id, resp.model_id, resp.prompt_variant)] = resp
         direct = runs_dir / "responses.jsonl"
         if direct.exists():
             for resp in iter_jsonl(direct, model=Response):
-                self._store[(resp.item_id, resp.model_id, resp.prompt_variant)] = resp
+                if resp.error is None:
+                    self._store[(resp.item_id, resp.model_id, resp.prompt_variant)] = resp
 
     def get(self, item_id: str, model_id: str, prompt_variant: str) -> Response | None:
         return self._store.get((item_id, model_id, prompt_variant))

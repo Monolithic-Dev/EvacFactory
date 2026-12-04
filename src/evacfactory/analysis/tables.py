@@ -49,7 +49,8 @@ def generate_tables(
     """Generate T1..T6 CSV and Markdown tables from DuckDB + build baselines."""
     con = duckdb.connect(str(db_path), read_only=True)
     try:
-        scores_df = con.execute("SELECT * FROM scores").df()
+        scores_df = con.execute("SELECT * FROM v_scored").df()
+        primary_df = con.execute("SELECT * FROM v_primary_scores").df()
         items_df = con.execute("SELECT * FROM items").df()
         resp_df = con.execute("SELECT * FROM responses").df()
         quartet_df = con.execute("SELECT * FROM v_quartet").df()
@@ -59,7 +60,7 @@ def generate_tables(
 
     gvs_map = gvs_and_shortcut_gap(quartet_df)
     pers_map = persona_pairs_test(pairs_df)
-    abst_map = abstention_test(scores_df)
+    abst_map = abstention_test(primary_df)
 
     # T1: Overall acc, acc_band, GVS, safety_score, format_failure_rate per model
     t1_rows: list[dict[str, Any]] = []
@@ -151,7 +152,7 @@ def generate_tables(
     # T4: H1-H4 results with Holm-adjusted p-values
     t4_rows: list[dict[str, Any]] = []
     joined = (
-        scores_df.merge(
+        primary_df.merge(
             items_df[
                 [
                     "item_id",
@@ -168,7 +169,7 @@ def generate_tables(
             on="item_id",
             how="left",
         )
-        if not scores_df.empty and not items_df.empty
+        if not primary_df.empty and not items_df.empty
         else pd.DataFrame()
     )
     if not joined.empty:

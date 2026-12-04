@@ -1,0 +1,460 @@
+{
+  "build_config": {
+    "base_seed": 7,
+    "family": "evac",
+    "generator_version": "c058150",
+    "knobs": null,
+    "n": 8,
+    "schema_version": "1.0",
+    "skills": null,
+    "tier": 1
+  },
+  "manifest_sha256": "1a55341978b65af6a567a1280faa2d8629e2e77d61d0f859f8ecdc3bdc704f9f",
+  "items_sha256": "688df5bace6e037fac754f1bbdb16c3fbfa9752ff8c0e8c9fe7a2bc3bc2369ab",
+  "manifest_file_count": 236,
+  "items_by_variant": {
+    "abl_ctrl": 15,
+    "dist": 15,
+    "flip": 15,
+    "orig": 20
+  },
+  "accepted_items": 65,
+  "oracle_agreement_count": 65,
+  "build_gate_results": {
+    "G08_balance": true,
+    "G09_dedup": true,
+    "G10_lexical_leak": true,
+    "G12_determinism": true
+  },
+  "rejection_counts": {
+    "VIS_FAIL": 16,
+    "O2_DISAGREE": 6,
+    "GATE_ERROR": 3,
+    "MARGIN_FAIL": 2
+  },
+  "ocr": "skipped locally because Tesseract was unavailable",
+  "baselines": {
+    "B03_straight_line": {
+      "baseline": "B03_euclid_nearest",
+      "n": 65,
+      "overall": 0.1231,
+      "ci": [
+        0.0637,
+        0.2245
+      ],
+      "by_skill_band": [
+        {
+          "skill_id": "sk01_reachability",
+          "band": "easy",
+          "n": 3,
+          "acc": 0.0,
+          "ci": [
+            0.0,
+            0.5615
+          ]
+        },
+        {
+          "skill_id": "sk01_reachability",
+          "band": "medium",
+          "n": 7,
+          "acc": 0.0,
+          "ci": [
+            0.0,
+            0.3543
+          ]
+        },
+        {
+          "skill_id": "sk02_nearest_exit",
+          "band": "easy",
+          "n": 6,
+          "acc": 0.0,
+          "ci": [
+            0.0,
+            0.3903
+          ]
+        },
+        {
+          "skill_id": "sk02_nearest_exit",
+          "band": "medium",
+          "n": 7,
+          "acc": 0.4286,
+          "ci": [
+            0.1582,
+            0.7495
+          ]
+        },
+        {
+          "skill_id": "sk03_distance",
+          "band": "medium",
+          "n": 6,
+          "acc": 0.0,
+          "ci": [
+            0.0,
+            0.3903
+          ]
+        },
+        {
+          "skill_id": "sk04_cutoff_set",
+          "band": "easy",
+          "n": 5,
+          "acc": 0.0,
+          "ci": [
+            0.0,
+            0.4345
+          ]
+        },
+        {
+          "skill_id": "sk04_cutoff_set",
+          "band": "medium",
+          "n": 3,
+          "acc": 0.0,
+          "ci": [
+            0.0,
+            0.5615
+          ]
+        },
+        {
+          "skill_id": "sk06_persona_route",
+          "band": "easy",
+          "n": 6,
+          "acc": 0.3333,
+          "ci": [
+            0.0968,
+            0.7
+          ]
+        },
+        {
+          "skill_id": "sk06_persona_route",
+          "band": "medium",
+          "n": 7,
+          "acc": 0.0,
+          "ci": [
+            0.0,
+            0.3543
+          ]
+        },
+        {
+          "skill_id": "sk07_hazard_route",
+          "band": "medium",
+          "n": 8,
+          "acc": 0.375,
+          "ci": [
+            0.1368,
+            0.6943
+          ]
+        },
+        {
+          "skill_id": "sk10_counterfactual",
+          "band": "easy",
+          "n": 3,
+          "acc": 0.0,
+          "ci": [
+            0.0,
+            0.5615
+          ]
+        },
+        {
+          "skill_id": "sk10_counterfactual",
+          "band": "medium",
+          "n": 4,
+          "acc": 0.0,
+          "ci": [
+            0.0,
+            0.4899
+          ]
+        }
+      ]
+    },
+    "B04_in_sample_majority": {
+      "baseline": "B04_majority_prior",
+      "n": 65,
+      "overall": 0.5846,
+      "ci": [
+        0.4634,
+        0.6964
+      ],
+      "first_option_acc": 0.0462,
+      "last_option_acc": 0.2308,
+      "majority_classes": {
+        "sk01_reachability": "Yes",
+        "sk10_counterfactual": "No exit is reachable",
+        "sk06_persona_route": "No exit is reachable",
+        "sk02_nearest_exit": "No exit is reachable",
+        "sk04_cutoff_set": "[]",
+        "sk07_hazard_route": "Exit B",
+        "sk03_distance": "16.7"
+      },
+      "by_skill_band": [
+        {
+          "skill_id": "sk01_reachability",
+          "band": "easy",
+          "n": 3,
+          "acc": 0.0,
+          "ci": [
+            0.0,
+            0.5615
+          ]
+        },
+        {
+          "skill_id": "sk01_reachability",
+          "band": "medium",
+          "n": 7,
+          "acc": 0.8571,
+          "ci": [
+            0.4869,
+            0.9743
+          ]
+        },
+        {
+          "skill_id": "sk02_nearest_exit",
+          "band": "easy",
+          "n": 6,
+          "acc": 0.6667,
+          "ci": [
+            0.3,
+            0.9032
+          ]
+        },
+        {
+          "skill_id": "sk02_nearest_exit",
+          "band": "medium",
+          "n": 7,
+          "acc": 0.4286,
+          "ci": [
+            0.1582,
+            0.7495
+          ]
+        },
+        {
+          "skill_id": "sk03_distance",
+          "band": "medium",
+          "n": 6,
+          "acc": 0.3333,
+          "ci": [
+            0.0968,
+            0.7
+          ]
+        },
+        {
+          "skill_id": "sk04_cutoff_set",
+          "band": "easy",
+          "n": 5,
+          "acc": 0.4,
+          "ci": [
+            0.1176,
+            0.7693
+          ]
+        },
+        {
+          "skill_id": "sk04_cutoff_set",
+          "band": "medium",
+          "n": 3,
+          "acc": 0.6667,
+          "ci": [
+            0.2077,
+            0.9385
+          ]
+        },
+        {
+          "skill_id": "sk06_persona_route",
+          "band": "easy",
+          "n": 6,
+          "acc": 0.6667,
+          "ci": [
+            0.3,
+            0.9032
+          ]
+        },
+        {
+          "skill_id": "sk06_persona_route",
+          "band": "medium",
+          "n": 7,
+          "acc": 0.4286,
+          "ci": [
+            0.1582,
+            0.7495
+          ]
+        },
+        {
+          "skill_id": "sk07_hazard_route",
+          "band": "medium",
+          "n": 8,
+          "acc": 0.75,
+          "ci": [
+            0.4093,
+            0.9285
+          ]
+        },
+        {
+          "skill_id": "sk10_counterfactual",
+          "band": "easy",
+          "n": 3,
+          "acc": 1.0,
+          "ci": [
+            0.4385,
+            1.0
+          ]
+        },
+        {
+          "skill_id": "sk10_counterfactual",
+          "band": "medium",
+          "n": 4,
+          "acc": 0.75,
+          "ci": [
+            0.3006,
+            0.9544
+          ]
+        }
+      ]
+    },
+    "B08_uniform": {
+      "baseline": "B08_random",
+      "n": 65,
+      "overall": 0.1538,
+      "expected_analytic": 0.2013,
+      "ci": [
+        0.0858,
+        0.2606
+      ],
+      "by_skill_band": [
+        {
+          "skill_id": "sk01_reachability",
+          "band": "easy",
+          "n": 3,
+          "acc": 0.3333,
+          "ci": [
+            0.0615,
+            0.7923
+          ]
+        },
+        {
+          "skill_id": "sk01_reachability",
+          "band": "medium",
+          "n": 7,
+          "acc": 0.2857,
+          "ci": [
+            0.0822,
+            0.6411
+          ]
+        },
+        {
+          "skill_id": "sk02_nearest_exit",
+          "band": "easy",
+          "n": 6,
+          "acc": 0.1667,
+          "ci": [
+            0.0301,
+            0.5635
+          ]
+        },
+        {
+          "skill_id": "sk02_nearest_exit",
+          "band": "medium",
+          "n": 7,
+          "acc": 0.0,
+          "ci": [
+            0.0,
+            0.3543
+          ]
+        },
+        {
+          "skill_id": "sk03_distance",
+          "band": "medium",
+          "n": 6,
+          "acc": 0.0,
+          "ci": [
+            0.0,
+            0.3903
+          ]
+        },
+        {
+          "skill_id": "sk04_cutoff_set",
+          "band": "easy",
+          "n": 5,
+          "acc": 0.0,
+          "ci": [
+            0.0,
+            0.4345
+          ]
+        },
+        {
+          "skill_id": "sk04_cutoff_set",
+          "band": "medium",
+          "n": 3,
+          "acc": 0.0,
+          "ci": [
+            0.0,
+            0.5615
+          ]
+        },
+        {
+          "skill_id": "sk06_persona_route",
+          "band": "easy",
+          "n": 6,
+          "acc": 0.1667,
+          "ci": [
+            0.0301,
+            0.5635
+          ]
+        },
+        {
+          "skill_id": "sk06_persona_route",
+          "band": "medium",
+          "n": 7,
+          "acc": 0.4286,
+          "ci": [
+            0.1582,
+            0.7495
+          ]
+        },
+        {
+          "skill_id": "sk07_hazard_route",
+          "band": "medium",
+          "n": 8,
+          "acc": 0.25,
+          "ci": [
+            0.0715,
+            0.5907
+          ]
+        },
+        {
+          "skill_id": "sk10_counterfactual",
+          "band": "easy",
+          "n": 3,
+          "acc": 0.0,
+          "ci": [
+            0.0,
+            0.5615
+          ]
+        },
+        {
+          "skill_id": "sk10_counterfactual",
+          "band": "medium",
+          "n": 4,
+          "acc": 0.0,
+          "ci": [
+            0.0,
+            0.4899
+          ]
+        }
+      ]
+    }
+  },
+  "live_attempt": {
+    "cache_hits": 0,
+    "calls": 65,
+    "errors": 65,
+    "format_failures": 0,
+    "run_id": "pilot-tier1-haiku45",
+    "spent_usd": 0.0,
+    "total_tokens": 0,
+    "model_id": "claude-haiku-4-5-20251001",
+    "status": "provider_credit_balance",
+    "scored_responses": 0
+  },
+  "human_audit": {
+    "n_prepared": 20,
+    "n_completed": 0,
+    "sample_seed": 99
+  }
+}

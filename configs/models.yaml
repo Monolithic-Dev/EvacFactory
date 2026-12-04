@@ -1,4 +1,14 @@
 models:
+  - id: "claude-haiku-4-5-20251001"
+    provider: anthropic
+    api_model: "claude-haiku-4-5-20251001"
+    max_tokens: 192
+    temperature: 0.0
+    usd_per_mtok_in: 1.0
+    usd_per_mtok_out: 5.0
+    image_detail: "high"
+    concurrency: 2
+    rpm: 30
   - id: "claude-sonnet-4-20250514"
     provider: anthropic
     api_model: "claude-sonnet-4-20250514"

@@ -30,6 +30,8 @@ docker run --rm evac-factory:1.0.0 make verify SEED=7 N=50
 
 ## Validity Card Summary
 
+The [Tier 1 pilot](reports/pilot/README.md) records a separate manifest-backed build with verified counterfactual groups, local baselines, and a prepared audit sample.
+
 <!-- CARD_NUMBERS_START -->
 | Metric | Value |
 |---|---|

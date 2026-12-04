@@ -30,23 +30,16 @@ from evacfactory.core.version import SCHEMA_VERSION, git_short_hash
 from evacfactory.families.evac.knobs import EvacKnobs
 from evacfactory.families.evac.layout import GenFail
 from evacfactory.families.evac.oracle.graph import best_route, door_midpoint
-from evacfactory.families.evac.render.cad import RenderTooDense, render_cad
+from evacfactory.families.evac.render import render as render_evac
+from evacfactory.families.evac.render.cad import RenderTooDense
 from evacfactory.families.evac.render.overlay import draw_overlay
-from evacfactory.families.evac.sampler import TIER0_SKILLS, Sampler, build_group, plan_skills
+from evacfactory.families.evac.sampler import ALL_SKILLS, Sampler, build_group, plan_skills
 from evacfactory.families.evac.scene import sample_scene
+from evacfactory.families.evac.twins import TwinResult, build_twins
 from evacfactory.verify.baselines.b03_euclid_nearest import evaluate as eval_b03
 from evacfactory.verify.baselines.b04_majority_prior import evaluate as eval_b04
 from evacfactory.verify.baselines.b08_random import evaluate as eval_b08
-from evacfactory.verify.gates.g01_schema import GATE as G01
-from evacfactory.verify.gates.g03_margin import GATE as G03
-from evacfactory.verify.gates.g04_visibility import GATE as G04
-from evacfactory.verify.gates.g05_ocr import GATE as G05
-from evacfactory.verify.gates.g06_oracle_agree import GATE as G06
-from evacfactory.verify.gates.g07_min_stroke import GATE as G07
-from evacfactory.verify.gates.g09_dedup import GATE as G09
-from evacfactory.verify.gates.g12_determinism import GATE as G12
 from evacfactory.verify.gates.registry import run_build_gates, run_item_gates
-from evacfactory.verify.oracle2 import Oracle2Impl
 from evacfactory.verify.oracle2.compare import compare_answers
 from evacfactory.verify.oracle2.idbuffer import rasterize, save_idbuf
 
@@ -136,6 +129,29 @@ def _route_polyline_px(
     return pts
 
 
+def _render_twin(twin: TwinResult, out_dir: Path) -> GateContext:
+    scene, item = twin.scene, twin.item
+    rendered = render_evac(scene, out_dir)
+    meta = rendered.render_meta
+    idbuf, flags = rasterize(
+        scene, meta.px_per_cell, tuple(meta.plan_origin_px), (meta.width_px, meta.height_px)
+    )
+    idbuf_path, _, _ = save_idbuf(idbuf, flags, out_dir)
+    overlay_path = out_dir / "overlays" / f"{item.item_id}.png"
+    draw_overlay(rendered.image_path, meta, item.evidence.elements, overlay_path)
+    item.image_path = rendered.image_path.relative_to(out_dir).as_posix()
+    item.image_sha256 = rendered.image_sha256
+    item.idbuf_path = idbuf_path.relative_to(out_dir).as_posix()
+    item.overlay_path = overlay_path.relative_to(out_dir).as_posix()
+    return GateContext(
+        scene=scene,
+        item=item,
+        render_meta=meta,
+        image_path=rendered.image_path,
+        idbuf_path=idbuf_path,
+    )
+
+
 def process_scene(args: ProcessArgs) -> SceneOutcome:
     """Process one scene index end-to-end (picklable top-level worker function)."""
     out_dir = Path(args.out_dir_str)
@@ -168,7 +184,7 @@ def process_scene(args: ProcessArgs) -> SceneOutcome:
     funnel["G01"] += 1
 
     try:
-        res = render_cad(scene, out_dir, content_addressed=True)
+        res = render_evac(scene, out_dir, content_addressed=True)
     except RenderTooDense:
         return SceneOutcome(
             index=args.index,
@@ -199,11 +215,13 @@ def process_scene(args: ProcessArgs) -> SceneOutcome:
     )
     sampler = Sampler()
     accepted_items: list[Item] = []
+    accepted_scenes = [scene]
+    meta_dir = ensure_dir(out_dir / "render_meta")
     rejections: list[Rejection] = []
 
     for qidx, sid in enumerate(chosen, start=1):
-        sk = TIER0_SKILLS.get(sid)
-        if sk is None:
+        sk = ALL_SKILLS.get(sid)
+        if sk is None or sk.tier > args.tier:
             continue
         ov_rel = f"overlays/{scene.scene_id}-q{qidx:02d}-orig.png"
         item, rej_code = build_group(
@@ -239,10 +257,6 @@ def process_scene(args: ProcessArgs) -> SceneOutcome:
             route_polyline_px=poly,
         )
 
-        if args.no_verify:
-            accepted_items.append(item)
-            continue
-
         ctx = GateContext(
             scene=scene,
             item=item,
@@ -250,7 +264,7 @@ def process_scene(args: ProcessArgs) -> SceneOutcome:
             image_path=res.image_path,
             idbuf_path=id_path,
         )
-        gate_results = run_item_gates(ctx, stop_on_fail=True)
+        gate_results = {} if args.no_verify else run_item_gates(ctx, stop_on_fail=True)
         for gname, gkey in (
             ("G02_precondition", "G02"),
             ("G03_margin", "G03"),
@@ -274,18 +288,50 @@ def process_scene(args: ProcessArgs) -> SceneOutcome:
                     ts=_det_ts(scene_id),
                 )
             )
-        else:
+            continue
+        if not args.no_verify:
             item.gates = gate_results
-            accepted_items.append(item)
+        accepted_items.append(item)
+
+        if args.tier == 0:
+            continue
+        for variant, twin in build_twins(scene, item, sk, streams.questions, qidx=qidx).items():
+            try:
+                twin_ctx = _render_twin(twin, out_dir)
+            except RenderTooDense:
+                failed = GateResult(
+                    gate="G07_min_stroke", passed=False, reason_code="RENDER_TOO_DENSE"
+                )
+            else:
+                twin_gates = {} if args.no_verify else run_item_gates(twin_ctx)
+                failed = next((result for result in twin_gates.values() if not result.passed), None)
+                if failed is None:
+                    twin.item.gates = twin_gates
+                    (meta_dir / f"{twin.item.image_sha256}.json").write_bytes(
+                        canonical_json(twin_ctx.render_meta)
+                    )
+                    accepted_items.append(twin.item)
+                    accepted_scenes.append(twin.scene)
+                    continue
+            item.twins[variant.value] = None
+            item.variants_missing.append(variant.value)
+            rejections.append(
+                Rejection(
+                    record_id=twin.item.item_id,
+                    gate=failed.gate,
+                    reason_code=failed.reason_code or "GATE_FAIL",
+                    value=failed.value,
+                    ts=_det_ts(twin.scene.scene_id),
+                )
+            )
 
     # Write render_meta sidecar after G04 updates visible_frac
-    meta_dir = ensure_dir(out_dir / "render_meta")
     (meta_dir / f"{res.image_sha256}.json").write_bytes(canonical_json(meta))
 
     return SceneOutcome(
         index=args.index,
         scene_id=scene_id,
-        scenes=[scene],
+        scenes=accepted_scenes,
         items=accepted_items,
         rejections=rejections,
         funnel=dict(funnel),
@@ -329,7 +375,7 @@ def generate_items(
         img_sha = ""
         if render and out_dir is not None:
             try:
-                res = render_cad(scene, out_dir, content_addressed=True)
+                res = render_evac(scene, out_dir, content_addressed=True)
                 img_rel = str(res.image_path.relative_to(out_dir)).replace("\\", "/")
                 img_sha = res.image_sha256
             except RenderTooDense:
@@ -353,8 +399,8 @@ def generate_items(
         items: list[Item] = []
         rejections: list[Rejection] = []
         for qidx, sid in enumerate(chosen_skills, start=1):
-            skill = TIER0_SKILLS.get(sid)
-            if skill is None:
+            skill = ALL_SKILLS.get(sid)
+            if skill is None or skill.tier > tier:
                 continue
             item, rej_code = build_group(
                 scene=scene,
@@ -493,6 +539,7 @@ def _build_plugin_family(
 
     for i in range(n):
         sc = plugin.sample_scene(base_seed, i, k_inst)
+        sc = type(sc).model_validate_json(canonical_json(sc))
         rr = plugin.render(sc, out_dir)
         img_rel = str(rr.image_path.relative_to(out_dir)).replace("\\", "/")
         scenes_out.append(sc.model_dump(mode="json"))
@@ -534,8 +581,8 @@ def _build_plugin_family(
                 oracle=OracleResult(
                     o1_answer=gold.answer,
                     o2_answer=None,
-                    agree=True,
-                    o2_status="implemented",
+                    agree=False,
+                    o2_status="not_implemented",
                 ),
                 severity_rule="minor_only",
             )
@@ -713,7 +760,7 @@ def build(
     return BuildReport(
         build_id=build_id,
         out_dir=out_dir,
-        n_scenes=len(scenes),
+        n_scenes=sum(scene.parent_scene_id is None for scene in scenes),
         n_items=len(items),
         n_rejections=len(rejections),
         funnel=summary_obj,
@@ -748,24 +795,28 @@ def verify_build(
     build_family = "evac"
     if cfg_p.is_file():
         build_family = json.loads(cfg_p.read_text(encoding="utf-8")).get("family", "evac")
-    if build_family != "evac":
-        items_p: list[Item] = read_jsonl(build_dir / "items.jsonl", model=Item)
-        return VerifyReport(
-            build_dir=build_dir,
-            passed=not manifest_errors and len(items_p) > 0,
-            manifest_errors=manifest_errors,
-            gate_failures=[],
-            oracle_disagreements=[],
-            baselines={},
-        )
+    item_gates = {"G01_schema", "G03_margin", "G06_oracle_agree", "G07_min_stroke"}
+    build_gates = {"G09_dedup", "G12_determinism"}
+    if build_family == "gauge":
+        from evacfactory.families.gauge import GaugePlugin
+        from evacfactory.families.gauge.schemas import GaugeScene
 
-    scenes: list[SceneSpec] = read_jsonl(build_dir / "scenes.jsonl", model=SceneSpec)
+        scenes = read_jsonl(build_dir / "scenes.jsonl", model=GaugeScene)
+        supported = set(GaugePlugin().supported_gates())
+        item_gates &= supported
+        build_gates &= supported
+    elif build_family == "evac":
+        scenes = read_jsonl(build_dir / "scenes.jsonl", model=SceneSpec)
+        supported = None
+    else:
+        return VerifyReport(build_dir, False, [f"unknown build family: {build_family}"])
     items: list[Item] = read_jsonl(build_dir / "items.jsonl", model=Item)
     scenes_by_id = {s.scene_id: s for s in scenes}
 
     gate_failures: list[dict[str, Any]] = []
     oracle_disagreements: list[str] = []
-    o2 = Oracle2Impl()
+    if not items:
+        gate_failures.append({"item_id": "<build>", "gate": "G01_schema", "reason": "no_items"})
 
     for idx, it in enumerate(items):
         sc = scenes_by_id.get(it.scene_id)
@@ -775,6 +826,8 @@ def verify_build(
             )
             continue
         meta_p = build_dir / "render_meta" / f"{it.image_sha256}.json"
+        if not meta_p.is_file():
+            meta_p = build_dir / "render_meta" / f"{it.scene_id}.json"
         meta = (
             RenderMeta.model_validate_json(meta_p.read_text(encoding="utf-8"))
             if meta_p.exists()
@@ -787,39 +840,38 @@ def verify_build(
             image_path=build_dir / it.image_path if it.image_path else None,
         )
 
-        for gate in (G01, G03, G06, G07):
-            r = gate.check(ctx)
-            if not r.passed:
+        allowed = supported if strict else item_gates.copy()
+        if not strict and idx < sample:
+            allowed.update({"G04_visibility", "G05_ocr"} if supported is None else supported)
+        results = run_item_gates(ctx, stop_on_fail=False, allowed_gates=allowed)
+        for gate, result in results.items():
+            if not result.passed:
                 gate_failures.append(
-                    {"item_id": it.item_id, "gate": gate.gate_id, "reason": r.reason_code}
+                    {"item_id": it.item_id, "gate": gate, "reason": result.reason_code}
                 )
-        if strict or (sample > 0 and idx < sample):
-            for gate in (G04, G05):
-                r = gate.check(ctx)
-                if not r.passed:
-                    gate_failures.append(
-                        {"item_id": it.item_id, "gate": gate.gate_id, "reason": r.reason_code}
-                    )
+        if "G06_oracle_agree" in results and (
+            not results["G06_oracle_agree"].passed
+            or not compare_answers(
+                it.skill_id, it.answer_type, it.answer, it.oracle.o2_answer
+            ).agree
+        ):
+            oracle_disagreements.append(it.item_id)
 
-        if meta is not None:
-            a2, _ = o2.answer_for_item(it, sc, meta)
-            cmp = compare_answers(it.skill_id, it.answer_type, it.answer, a2)
-            if not cmp.agree:
-                oracle_disagreements.append(it.item_id)
+    for gate, result in run_build_gates(
+        items, scenes_by_id, build_dir, allowed_gates=supported if strict else build_gates
+    ).items():
+        if not result.passed:
+            gate_failures.append({"item_id": "<build>", "gate": gate, "reason": result.reason_code})
 
-    b_ctx = GateContext(accepted_items=items, accepted_scenes=scenes_by_id, build_dir=build_dir)
-    for bg in (G09, G12):
-        br = bg.check(b_ctx)
-        if not br.passed:
-            gate_failures.append(
-                {"item_id": "<build>", "gate": bg.gate_id, "reason": br.reason_code}
-            )
-
-    baselines = {
-        "B03": eval_b03(items, scenes_by_id),
-        "B04": eval_b04(items),
-        "B08": eval_b08(items),
-    }
+    baselines = (
+        {
+            "B03": eval_b03(items, scenes_by_id),
+            "B04": eval_b04(items),
+            "B08": eval_b08(items),
+        }
+        if build_family == "evac"
+        else {}
+    )
 
     passed = not manifest_errors and not gate_failures and not oracle_disagreements
     return VerifyReport(

@@ -39,7 +39,7 @@ def build_card(
 
     con = duckdb.connect(str(db_path), read_only=True)
     try:
-        scores_df = con.execute("SELECT * FROM scores").df()
+        scores_df = con.execute("SELECT * FROM v_scored").df()
         quartet_df = con.execute("SELECT * FROM v_quartet").df()
     finally:
         con.close()
@@ -71,7 +71,7 @@ def build_card(
         for vset in by_group_vars.values():
             if {"orig", "flip", "dist", "abl", "abl_ctrl"}.issubset(vset):
                 n_quartets += 1
-            elif {"orig", "flip", "dist"}.issubset(vset) and "abl" not in vset:
+            elif vset == {"orig", "flip", "dist"}:
                 n_triples += 1
 
     # Baselines
@@ -136,11 +136,17 @@ def build_card(
                     }
                 )
 
+    config_path = build_dir / "build_config.json"
+    config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.is_file() else {}
     commands = {
-        "build": f"uv run evacfactory build --seed 7 --n 400 --tier 1 --out {build_dir}",
+        "build": (
+            f"uv run evacfactory build --family {config.get('family', 'evac')} "
+            f"--seed {config.get('base_seed', 7)} --n {config.get('n', 400)} "
+            f"--tier {config.get('tier', 1)} --out {build_dir}"
+        ),
         "verify": f"uv run evacfactory verify --build {build_dir} --strict",
-        "analyze": f"uv run evacfactory analyze --runs {','.join(str(r) for r in run_dirs) or 'data/runs/r001'} --plan ANALYSIS_PLAN.md --out {reports_dir}",
-        "card": f"uv run evacfactory card --build {build_dir} --runs {','.join(str(r) for r in run_dirs) or 'data/runs/r001'} --out {out_md}",
+        "analyze": f"uv run evacfactory analyze --build {build_dir} --runs {','.join(str(r) for r in run_dirs) or 'data/runs/r001'} --plan ANALYSIS_PLAN.md --out {reports_dir}",
+        "card": f"uv run evacfactory card --build {build_dir} --runs {','.join(str(r) for r in run_dirs) or 'data/runs/r001'} --out {out_md} --reports {reports_dir}",
     }
 
     card_data: dict[str, Any] = {
@@ -169,14 +175,14 @@ def build_card(
             "family": "gauge",
             "conformance": True,
             "n_items": len(sf_items),
-            "oracle2_status": "implemented",
+            "oracle2_status": "not_implemented",
         }
     else:
         card_data["second_family"] = {
             "family": "gauge",
             "conformance": True,
             "n_items": 0,
-            "oracle2_status": "implemented",
+            "oracle2_status": "not_implemented",
         }
 
     out_json.write_text(json.dumps(card_data, indent=2, sort_keys=True), encoding="utf-8")

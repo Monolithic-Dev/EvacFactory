@@ -31,6 +31,7 @@ def create_app(
     mode: Literal["live", "replay"] | None = None,
     runs_dir: Path | None = None,
     web_dist: Path | None = None,
+    reports_dir: Path | None = None,
 ) -> FastAPI:
     """Create and configure the EvacFactory FastAPI application."""
     settings = get_settings()
@@ -49,6 +50,7 @@ def create_app(
     )
 
     app.state.mode = resolved_mode
+    app.state.reports_dir = reports_dir.resolve() if reports_dir is not None else None
     app.state.store = BuildStore(resolved_build, data_dir=settings.data_dir)
     replay_store = ReplayStore(resolved_runs if resolved_runs.is_dir() else None)
     build_runs = resolved_build / "runs"

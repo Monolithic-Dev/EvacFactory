@@ -192,18 +192,8 @@ def export_replay(
     (out_dir / "models.json").write_text(json.dumps(models_out, indent=2), encoding="utf-8")
 
     # results.json
-    results_src = next(
-        (
-            p
-            for p in (
-                Path("reports/summary.json"),
-                Path("tests/fixtures/results_sample.json"),
-            )
-            if p.is_file()
-        ),
-        None,
-    )
-    if results_src is not None:
+    results_src = Path("reports/summary.json")
+    if results_src.is_file():
         shutil.copy2(results_src, out_dir / "results.json")
     else:
         (out_dir / "results.json").write_text(

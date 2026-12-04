@@ -305,7 +305,7 @@ def generate_figures(
     """Generate F1..F10 PNGs and caption sidecar files."""
     con = duckdb.connect(str(db_path), read_only=True)
     try:
-        scores_df = con.execute("SELECT * FROM scores").df()
+        scores_df = con.execute("SELECT * FROM v_scored").df()
         items_df = con.execute("SELECT * FROM items").df()
         probe_df = con.execute("SELECT * FROM probe").df()
         quartet_df = con.execute("SELECT * FROM v_quartet").df()

@@ -71,6 +71,7 @@ def build_duckdb(
                     "variant": it.variant.value,
                     "persona": it.persona.value,
                     "band": it.difficulty.band.value,
+                    "eligible": it.audited and it.tier < 2,
                     "difficulty_score": float(it.difficulty.score),
                     "answer": json.dumps(it.answer),
                     "o1_answer": json.dumps(it.oracle.o1_answer),
@@ -104,8 +105,7 @@ def build_duckdb(
         for rj in iter_jsonl(rej_path, model=Rejection):
             rej_rows.append(
                 {
-                    "scene_id": rj.scene_id or "",
-                    "item_id": rj.item_id or "",
+                    "record_id": rj.record_id,
                     "gate": rj.gate,
                     "reason_code": rj.reason_code,
                 }
@@ -183,6 +183,7 @@ def build_duckdb(
             "variant",
             "persona",
             "band",
+            "eligible",
             "difficulty_score",
             "answer",
             "o1_answer",
@@ -238,7 +239,7 @@ def build_duckdb(
         probe_rows,
         columns=["run_id", "item_id", "model_id", "edge_f1", "graph_exact", "wall_f1"],
     )
-    rejections_df = pd.DataFrame(rej_rows, columns=["scene_id", "item_id", "gate", "reason_code"])
+    rejections_df = pd.DataFrame(rej_rows, columns=["record_id", "gate", "reason_code"])
     gates_df = pd.DataFrame(gate_rows, columns=["item_id", "gate", "passed", "reason_code"])
 
     con = duckdb.connect(str(out))
@@ -256,6 +257,37 @@ def build_duckdb(
         con.execute("CREATE TABLE probe AS SELECT * FROM _probe_df")
         con.execute("CREATE TABLE rejections AS SELECT * FROM _rejections_df")
         con.execute("CREATE TABLE gates AS SELECT * FROM _gates_df")
+
+        con.execute(
+            """
+            CREATE VIEW v_scored AS
+                SELECT s.*
+                FROM scores s
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM responses r
+                    WHERE r.run_id = s.run_id AND r.item_id = s.item_id
+                      AND r.model_id = s.model_id AND r.prompt_variant = s.prompt_variant
+                      AND r.error <> ''
+                )
+            """
+        )
+        con.execute(
+            """
+            CREATE VIEW v_primary_scores AS
+            WITH eligible AS (
+                SELECT s.*
+                FROM v_scored s
+                JOIN items i ON i.item_id = s.item_id
+                WHERE i.eligible = TRUE
+                  AND s.prompt_variant = 'p1'
+            ), single_run AS (
+                SELECT model_id FROM eligible
+                GROUP BY model_id
+                HAVING COUNT(DISTINCT run_id) = 1 AND COUNT(*) = COUNT(DISTINCT item_id)
+            )
+            SELECT e.* FROM eligible e JOIN single_run USING (model_id)
+            """
+        )
 
         con.execute(
             """
@@ -277,7 +309,7 @@ def build_duckdb(
                         THEN 'triple'
                     ELSE 'incomplete'
                 END AS group_kind
-            FROM scores s
+            FROM v_primary_scores s
             GROUP BY s.model_id, s.group_id
             """
         )
@@ -301,10 +333,11 @@ def build_duckdb(
                 b.item_id AS sk06_item_id,
                 a.correct AS sk02_correct,
                 b.correct AS sk06_correct
-            FROM scores a
+            FROM v_primary_scores a
             JOIN items ia ON a.item_id = ia.item_id
             JOIN items ib ON ia.scene_id = ib.scene_id
-            JOIN scores b ON b.item_id = ib.item_id AND b.model_id = a.model_id
+            JOIN v_primary_scores b ON b.item_id = ib.item_id AND b.model_id = a.model_id
+                AND b.run_id = a.run_id AND b.prompt_variant = a.prompt_variant
             WHERE a.skill_id = 'sk02_nearest_exit'
               AND b.skill_id = 'sk06_persona_route'
               AND a.variant = 'orig'

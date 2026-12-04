@@ -18,7 +18,7 @@
 ### 2. Accuracy & Validation (25%)
 - **Dual Independent Oracles:**
   - `Oracle 1` (`src/evacfactory/families/evac/oracle/graph.py`): Graph shortest-path & constraint solver over `SceneSpec`.
-  - `Oracle 2` (`src/evacfactory/families/evac/oracle/idbuf_bfs.py`): Independent pixel/ID-buffer geometric BFS solver that reads only the rendered ID-buffer PNG + metadata. Enforced isolated from `Oracle 1` via `import-linter` (`oracle2-independence` contract).
+  - `Oracle 2` (`src/evacfactory/verify/oracle2/`): Separate geometric solver that reconstructs structure from a pixel ID-buffer rasterized from the scene, using render geometry and scene labels. The `oracle2-independence` import contract isolates it from the graph oracle. Gauge has an SVD angle estimator and currently uses Oracle 1 for its task answers.
 - **12 Quality Gates (`G01`–`G12`):** Schema, connectivity, margin, ID-buffer visibility (`min_visibility`), OCR legibility, `O1 == O2` agreement, minimum stroke width, clutter overlap, structural deduplication, lexical-leak permutation test, twin validity, and determinism.
 - **Shortcut Baselines (`B01`–`B08`):** Automated anti-gaming baselines (`src/evacfactory/verify/baselines/`) verify that blind guessing, text-only heuristics, or simple pixel heuristics cannot game the benchmark.
 
@@ -40,6 +40,7 @@
   uv run evacfactory serve --build data/samples --mode replay --port 8000
 
   # 2. Verify gates and Dual-Oracle agreement on fresh scenes
-  uv run evacfactory verify --build data/samples --strict
+  uv run evacfactory build --seed 7 --n 8 --tier 1 --out data/builds/judge-t1
+  uv run evacfactory verify --build data/builds/judge-t1 --strict
   ```
 - **Honest Scope & Documentation:** Full architecture, API specs, pre-registered `ANALYSIS_PLAN.md`, `VALIDITY_CARD.md`, and `LIMITATIONS.md` included.

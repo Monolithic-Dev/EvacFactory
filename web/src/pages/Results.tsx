@@ -39,6 +39,14 @@ export function Results() {
     );
   }
 
+  if (summary.models.length === 0 && summary.by_skill_band.length === 0) {
+    return (
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 text-sm text-slate-300">
+        No scored benchmark runs are available.
+      </div>
+    );
+  }
+
   const gvsData = Object.entries(summary.gvs).map(([model, vals]) => ({
     model,
     gvs: Number((vals as { gvs?: number }).gvs ?? 0),

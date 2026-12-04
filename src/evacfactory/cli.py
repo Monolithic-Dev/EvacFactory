@@ -98,7 +98,7 @@ def verify_cmd(
 def eval_cmd(
     build: Path = typer.Option(..., "--build", help="Build directory."),
     models: str = typer.Option(..., "--models", help="Comma-separated model IDs."),
-    sample: int = typer.Option(1500, "--sample", help="Stratified item sample size."),
+    sample: int = typer.Option(1500, "--sample", help="Maximum items, sampled in whole groups."),
     prompt: str = typer.Option("p1", "--prompt", help="Prompt variant (p1|p2|p3)."),
     run_id: str = typer.Option("r001", "--run-id", help="Run identifier."),
     max_usd: float = typer.Option(100.0, "--max-usd", help="Budget cap in USD."),
@@ -136,6 +136,9 @@ def eval_cmd(
     except BudgetExceeded as exc:
         typer.echo(str(exc))
         raise typer.Exit(code=EXIT_BUDGET) from exc
+    except ValueError as exc:
+        typer.echo(str(exc))
+        raise typer.Exit(code=EXIT_BAD_ARGS) from exc
 
     if dry_run:
         typer.echo(f"dry-run estimate: {summary.estimates}")
@@ -195,13 +198,23 @@ def card_cmd(
     build: Path = typer.Option(..., "--build", help="Build directory."),
     runs: str = typer.Option(..., "--runs", help="Comma-separated run directories."),
     out: Path = typer.Option(Path("VALIDITY_CARD.md"), "--out", help="Output Validity Card path."),
+    reports: Path = typer.Option(
+        Path("reports"), "--reports", help="Output directory for API reports."
+    ),
     audit: Path | None = typer.Option(None, "--audit", help="Optional audit directory."),
 ) -> None:
     """Write the Validity Card."""
     from evacfactory.analysis.card import build_card
 
     run_dirs = [Path(r.strip()) for r in runs.split(",") if r.strip()]
-    art = build_card(build, run_dirs, audit_dir=audit, out_md=out)
+    art = build_card(
+        build,
+        run_dirs,
+        audit_dir=audit,
+        out_md=out,
+        out_json=out.with_name("validity_card.json"),
+        reports_dir=reports,
+    )
     typer.echo(f"card complete: {art.md_path} + {art.json_path}")
     raise typer.Exit(code=EXIT_OK)
 
@@ -264,6 +277,10 @@ def serve_cmd(
     mode: str = typer.Option("replay", "--mode", help="API mode (live|replay)."),
     port: int = typer.Option(8000, "--port", help="HTTP port."),
     host: str = typer.Option("0.0.0.0", "--host", help="Bind host."),
+    runs: Path | None = typer.Option(None, "--runs", help="Replay run directory."),
+    reports: Path | None = typer.Option(
+        None, "--reports", help="Matching results and card directory."
+    ),
 ) -> None:
     """Run the FastAPI server (and static web if built)."""
     import uvicorn
@@ -273,7 +290,12 @@ def serve_cmd(
     if mode not in ("live", "replay"):
         typer.echo(f"Invalid mode: {mode}")
         raise typer.Exit(code=EXIT_BAD_ARGS)
-    app_inst = create_app(build_dir=build, mode=cast(Literal["live", "replay"], mode))
+    app_inst = create_app(
+        build_dir=build,
+        mode=cast(Literal["live", "replay"], mode),
+        runs_dir=runs,
+        reports_dir=reports,
+    )
     uvicorn.run(app_inst, host=host, port=port)
     raise typer.Exit(code=EXIT_OK)
 

@@ -108,7 +108,8 @@ def _generate_live_group_sync(
     raw_items: list[tuple[SceneSpec, Item]] = [(scene, orig_item)]
     if len(req.variants) > 1:
         twins = build_twins(scene, orig_item, sk, streams.questions)
-        for tw_scene, tw_item in twins:
+        for twin in twins.values():
+            tw_scene, tw_item = twin.scene, twin.item
             if tw_item.variant in req.variants:
                 scenes_to_reg.append(tw_scene)
                 raw_items.append((tw_scene, tw_item))
@@ -267,7 +268,7 @@ async def get_gauge_sample(seed: int = Query(default=7, ge=0, le=999999)) -> dic
         "options": question.options,
         "o1_answer": gold1.answer,
         "o2_answer": o2_ans,
-        "agree": (str(gold1.answer) == str(o2_ans)) if o2_ans is not None else True,
+        "agree": (str(gold1.answer) == str(o2_ans)) if o2_ans is not None else None,
         "o2_status": "verified" if o2_ans is not None else "svd_hook_ready",
         "image_data_url": f"data:image/png;base64,{img_b64}",
     }

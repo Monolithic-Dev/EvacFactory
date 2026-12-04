@@ -9,7 +9,7 @@ from scipy.stats import chisquare
 
 from evacfactory.core.constants import ANS_NO_EXIT, BALANCE_P_MIN
 from evacfactory.core.plugin import Gate, GateContext
-from evacfactory.core.schemas import Band, GateResult, SkillId
+from evacfactory.core.schemas import Band, GateResult, SkillId, Variant
 
 
 class G08Balance(Gate):
@@ -17,7 +17,7 @@ class G08Balance(Gate):
     level: Literal["scene", "item", "build"] = "build"
 
     def check(self, ctx: GateContext) -> GateResult:
-        items = ctx.accepted_items
+        items = [item for item in ctx.accepted_items if item.variant == Variant.ORIG]
         if not items:
             return GateResult(
                 gate=self.gate_id,

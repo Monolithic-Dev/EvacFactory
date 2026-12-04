@@ -9,6 +9,7 @@ from evacfactory.core.constants import ANS_CBD
 from evacfactory.core.schemas import (
     Edit,
     Item,
+    OracleResult,
     Patch,
     Question,
     SceneSpec,
@@ -57,7 +58,10 @@ def _clone_item(
             "parent_scene_id": orig.scene_id,
             "variant": variant,
             "answer": answer,
-            "answer_aux": answer_aux if answer_aux is not None else dict(orig.answer_aux),
+            "answer_aux": {
+                **(answer_aux if answer_aux is not None else orig.answer_aux),
+                "orig_answer": orig.answer,
+            },
             "evidence": orig.evidence.model_copy(
                 update={
                     "elements": evidence_elems
@@ -65,7 +69,10 @@ def _clone_item(
                     else orig.evidence.elements
                 }
             ),
-            "oracle": orig.oracle.model_copy(update={"o1_answer": answer}),
+            "oracle": OracleResult(o1_answer=answer),
+            "gates": {},
+            "twins": {},
+            "variants_missing": [],
         }
     )
 
