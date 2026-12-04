@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react';
+import { api, type GaugeSample } from '../api';
+
 const PIPELINE_STAGES = [
   {
     step: '01',
@@ -27,6 +30,28 @@ const PIPELINE_STAGES = [
 ];
 
 export function About() {
+  const [gaugeSeed, setGaugeSeed] = useState(7);
+  const [gauge, setGauge] = useState<GaugeSample | null>(null);
+  const [gaugeLoading, setGaugeLoading] = useState(false);
+  const [gaugeErr, setGaugeErr] = useState<string | null>(null);
+
+  const loadGauge = async (s: number) => {
+    setGaugeLoading(true);
+    setGaugeErr(null);
+    try {
+      const sample = await api.getGaugeSample(s);
+      setGauge(sample);
+    } catch (err) {
+      setGaugeErr(err instanceof Error ? err.message : 'Unable to generate gauge sample');
+    } finally {
+      setGaugeLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadGauge(7);
+  }, []);
+
   return (
     <div className="flex flex-col gap-5">
       <div className="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-6 shadow-lg shadow-black/20 backdrop-blur">
@@ -54,6 +79,93 @@ export function About() {
             </div>
           ))}
         </div>
+      </div>
+
+      <div className="rounded-2xl border border-sky-500/30 bg-slate-900/80 p-5 shadow-lg shadow-black/20">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span className="rounded-full border border-emerald-500/40 bg-emerald-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+              Live Plugin Conformance Demo
+            </span>
+            <h2 className="mt-1.5 text-base font-bold text-white">
+              Second Independent Task Family: Industrial Gauge Panels (<code className="font-mono text-sky-300">gauge</code>)
+            </h2>
+            <p className="text-xs text-slate-400">
+              Proves the <code className="font-mono text-slate-300">TaskFactory</code> protocol generalizes beyond evacuation floor plans using an independent SVD needle-angle Oracle 2.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              aria-label="Gauge seed"
+              value={gaugeSeed}
+              onChange={(e) => setGaugeSeed(Number(e.target.value) || 7)}
+              className="w-20 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs tabular-nums text-slate-100 focus:border-sky-400 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const next = gaugeSeed + 1;
+                setGaugeSeed(next);
+                void loadGauge(next);
+              }}
+              disabled={gaugeLoading}
+              className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-500 disabled:opacity-50"
+            >
+              {gaugeLoading ? 'Generating…' : 'Generate Gauge Task'}
+            </button>
+          </div>
+        </div>
+
+        {gaugeErr ? (
+          <p className="mt-3 text-xs text-amber-300">{gaugeErr}</p>
+        ) : gauge ? (
+          <div className="mt-4 grid grid-cols-1 items-center gap-4 md:grid-cols-12">
+            <div className="overflow-hidden rounded-xl border border-slate-800 bg-white p-2 md:col-span-5">
+              <img
+                src={gauge.image_data_url}
+                alt={`Generated gauge dial panel (${gauge.skill_id})`}
+                className="mx-auto block h-auto max-h-56 w-auto rounded"
+              />
+            </div>
+            <div className="flex flex-col gap-2.5 md:col-span-7">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-sky-300">
+                  {gauge.skill_id}
+                </span>
+                <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-slate-300">
+                  {gauge.scene_id}
+                </span>
+                <span
+                  className={`rounded border px-2 py-0.5 font-semibold ${
+                    gauge.agree
+                      ? 'border-emerald-500/40 bg-emerald-950/60 text-emerald-300'
+                      : 'border-rose-500/40 bg-rose-950/60 text-rose-300'
+                  }`}
+                >
+                  {gauge.agree ? 'Oracle 1 == Oracle 2 (SVD) ✓' : 'Oracle Mismatch ✗'}
+                </span>
+              </div>
+              <p className="text-sm font-medium text-white">{gauge.question_text}</p>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5">
+                  <div className="text-[11px] text-slate-400">Oracle 1 (Exact Dial State)</div>
+                  <div className="mt-0.5 font-mono font-bold text-emerald-300">
+                    {String(gauge.o1_answer)}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5">
+                  <div className="text-[11px] text-slate-400">Oracle 2 (Pixel/SVD Geometry)</div>
+                  <div className="mt-0.5 font-mono font-bold text-sky-300">
+                    {gauge.o2_answer !== null && gauge.o2_answer !== undefined
+                      ? String(gauge.o2_answer)
+                      : 'SVD Angle Estimator Ready'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

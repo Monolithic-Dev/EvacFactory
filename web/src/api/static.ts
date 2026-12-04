@@ -6,6 +6,7 @@ import type {
   EditRequest,
   EditResponse,
   EvacApiClient,
+  GaugeSample,
   HealthResponse,
   ModelInfo,
   ProofResponse,
@@ -48,6 +49,10 @@ export const staticClient: EvacApiClient = {
         (!filters?.skill_id || it.skill_id === filters.skill_id) &&
         (!filters?.persona || it.persona === filters.persona)
     );
+  },
+
+  getGaugeSample: async (): Promise<GaugeSample> => {
+    throw new Error('Live gauge generation requires the FastAPI backend');
   },
 
   createScene: async (req: CreateSceneRequest): Promise<CreateSceneResponse> => {

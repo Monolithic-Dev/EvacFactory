@@ -7,6 +7,7 @@ import type {
   EditRequest,
   EditResponse,
   EvacApiClient,
+  GaugeSample,
   HealthResponse,
   ModelInfo,
   ProofResponse,
@@ -57,6 +58,8 @@ export const httpClient: EvacApiClient = {
     const query = qs.toString();
     return requestJson<PublicItem[]>(query ? `/api/v1/items?${query}` : '/api/v1/items');
   },
+  getGaugeSample: (seed = 7) =>
+    requestJson<GaugeSample>(`/api/v1/gauge/sample?seed=${encodeURIComponent(String(seed))}`),
   createScene: (req: CreateSceneRequest, signal?: AbortSignal) =>
     requestJson<CreateSceneResponse>('/api/v1/scenes', {
       method: 'POST',

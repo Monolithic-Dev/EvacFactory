@@ -159,9 +159,22 @@ export interface ResultsSummary {
   safety: Record<string, Record<string, unknown>>;
 }
 
+export interface GaugeSample {
+  family: string;
+  scene_id: string;
+  skill_id: string;
+  question_text: string;
+  options?: string[] | null;
+  o1_answer: unknown;
+  o2_answer: unknown;
+  agree: boolean;
+  image_data_url: string;
+}
+
 export interface EvacApiClient {
   getHealth(): Promise<HealthResponse>;
   listItems(filters?: { skill_id?: string; persona?: string }): Promise<PublicItem[]>;
+  getGaugeSample(seed?: number): Promise<GaugeSample>;
   createScene(req: CreateSceneRequest, signal?: AbortSignal): Promise<CreateSceneResponse>;
   getItem(itemId: string, reveal?: boolean): Promise<PublicItem & { answer?: unknown }>;
   getRenderMeta(sceneId: string, variant?: string): Promise<RenderMeta>;

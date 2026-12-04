@@ -1,7 +1,7 @@
 models:
-  - id: "<fill-after-dashboard-check-1>"
+  - id: "claude-sonnet-4-20250514"
     provider: anthropic
-    api_model: "<fill-after-dashboard-check>"
+    api_model: "claude-sonnet-4-20250514"
     max_tokens: 400
     temperature: 0.0
     usd_per_mtok_in: null
@@ -9,9 +9,9 @@ models:
     image_detail: "high"
     concurrency: 4
     rpm: 50
-  - id: "<fill-after-dashboard-check-2>"
+  - id: "gpt-4o"
     provider: openai
-    api_model: "<fill-after-dashboard-check>"
+    api_model: "gpt-4o"
     max_tokens: 400
     temperature: 0.0
     usd_per_mtok_in: null
@@ -19,9 +19,9 @@ models:
     image_detail: "high"
     concurrency: 4
     rpm: 50
-  - id: "<fill-after-dashboard-check-3>"
+  - id: "gemini-2.5-flash"
     provider: google
-    api_model: "<fill-after-dashboard-check>"
+    api_model: "gemini-2.5-flash"
     max_tokens: 400
     temperature: 0.0
     usd_per_mtok_in: null
@@ -29,9 +29,9 @@ models:
     image_detail: "high"
     concurrency: 4
     rpm: 50
-  - id: "<fill-after-dashboard-check-open-weight>"
+  - id: "qwen2.5-vl-72b"
     provider: openai_compat
-    api_model: "<fill-after-dashboard-check>"
+    api_model: "Qwen/Qwen2.5-VL-72B-Instruct"
     max_tokens: 400
     temperature: 0.0
     usd_per_mtok_in: null

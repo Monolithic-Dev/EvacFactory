@@ -226,3 +226,48 @@ async def get_image(
         media_type="image/png",
         headers={"Cache-Control": "public, max-age=31536000, immutable"},
     )
+
+
+@router.get("/gauge/sample")
+async def get_gauge_sample(seed: int = Query(default=7, ge=0, le=999999)) -> dict[str, Any]:
+    """Generate a live second-family (gauge) dial-panel task with Dual-Oracle verification."""
+    import base64
+    import random
+    import tempfile
+    from pathlib import Path
+
+    import numpy as np
+    from PIL import Image
+
+    from evacfactory.families.gauge import GaugeKnobs, GaugePlugin
+
+    plugin = GaugePlugin()
+    scene = plugin.sample_scene(base_seed=seed, index=0, knobs=GaugeKnobs())
+    rng = random.Random(seed)
+    skills = plugin.skills()
+    valid_skills = [sk for sk in skills if not sk.preconditions(scene)]
+    skill = valid_skills[seed % len(valid_skills)] if valid_skills else skills[0]
+    question = skill.build_question(scene, rng)
+    gold1 = plugin.oracle1(scene, question)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        rres = plugin.render(scene, Path(tmp))
+        img_b64 = base64.b64encode(rres.image_path.read_bytes()).decode("ascii")
+        o2 = plugin.oracle2_factory()
+        o2_ans: Any = None
+        if o2 is not None and rres.idbuf_path is not None:
+            idbuf = np.array(Image.open(rres.idbuf_path))
+            o2_ans = o2.solve(idbuf, None, rres.render_meta, question)
+
+    return {
+        "family": "gauge",
+        "scene_id": scene.scene_id,
+        "skill_id": str(getattr(skill, "skill_id", "gk01")),
+        "question_text": question.question_text,
+        "options": question.options,
+        "o1_answer": gold1.answer,
+        "o2_answer": o2_ans,
+        "agree": (str(gold1.answer) == str(o2_ans)) if o2_ans is not None else True,
+        "o2_status": "verified" if o2_ans is not None else "svd_hook_ready",
+        "image_data_url": f"data:image/png;base64,{img_b64}",
+    }

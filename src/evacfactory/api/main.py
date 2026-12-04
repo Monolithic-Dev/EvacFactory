@@ -50,7 +50,11 @@ def create_app(
 
     app.state.mode = resolved_mode
     app.state.store = BuildStore(resolved_build, data_dir=settings.data_dir)
-    app.state.replay_store = ReplayStore(resolved_runs if resolved_runs.is_dir() else None)
+    replay_store = ReplayStore(resolved_runs if resolved_runs.is_dir() else None)
+    build_runs = resolved_build / "runs"
+    if build_runs.is_dir():
+        replay_store.load_dir(build_runs)
+    app.state.replay_store = replay_store
     app.state.rate_limiter = RateLimiter(max_calls=10, window_s=60.0)
 
     app.add_middleware(
