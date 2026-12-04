@@ -43,7 +43,7 @@ class GateContext:
 
 
 class Skill(Protocol):
-    skill_id: SkillId
+    skill_id: SkillId | str
 
     def preconditions(self, scene: Any) -> list[str]: ...
     def build_question(self, scene: Any, rng: Any) -> Question: ...
