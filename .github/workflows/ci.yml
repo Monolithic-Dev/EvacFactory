@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Install system deps
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr libraqm0
       - name: Install uv
@@ -32,9 +34,12 @@ jobs:
       - name: Run tests
         run: make test
       - name: Gitleaks secret scan
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          archive=gitleaks_8.24.3_linux_x64.tar.gz
+          curl --fail --location --retry 3 "https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/$archive" -o "$RUNNER_TEMP/$archive"
+          echo "9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c  $RUNNER_TEMP/$archive" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --log-opts=--all .
 
   docs-sync:
     runs-on: ubuntu-latest
