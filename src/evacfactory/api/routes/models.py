@@ -5,10 +5,11 @@ from __future__ import annotations
 import os
 from collections import Counter
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, Depends
 
-from evacfactory.api.deps import get_replay, require_token
+from evacfactory.api.deps import get_app_mode, get_replay, require_token
 from evacfactory.api.models import ModelInfo
 from evacfactory.core.config import load_models_config
 from evacfactory.harness.replay import ReplayStore
@@ -24,7 +25,10 @@ _PROVIDER_KEY = {
 
 
 @router.get("/models", response_model=list[ModelInfo])
-async def list_models(replay_store: ReplayStore = Depends(get_replay)) -> list[ModelInfo]:
+async def list_models(
+    replay_store: ReplayStore = Depends(get_replay),
+    mode: Literal["live", "replay"] = Depends(get_app_mode),
+) -> list[ModelInfo]:
     counts: Counter[str] = Counter()
     for _iid, mid, _pv in replay_store._store:
         counts[mid] += 1
@@ -35,7 +39,7 @@ async def list_models(replay_store: ReplayStore = Depends(get_replay)) -> list[M
         cfg = load_models_config(Path("configs/models.yaml"))
         for m in cfg.models:
             env_var = _PROVIDER_KEY.get(m.provider, "")
-            is_live = bool(env_var and os.getenv(env_var, "").strip())
+            is_live = mode == "live" and bool(env_var and os.getenv(env_var, "").strip())
             out.append(
                 ModelInfo(
                     model_id=m.id,

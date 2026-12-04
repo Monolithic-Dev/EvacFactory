@@ -113,7 +113,8 @@ export function ExamHall({ onFallbackReplay, addToast }: ExamHallProps) {
       .getModels()
       .then((ms) => {
         setModels(ms);
-        if (ms.length > 0) setSelectedModel(ms[0].model_id);
+        const ready = ms.find((m) => m.replay_items > 0 || m.live);
+        if (ready) setSelectedModel(ready.model_id);
       })
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -337,7 +338,9 @@ export function ExamHall({ onFallbackReplay, addToast }: ExamHallProps) {
                 promptVariant={promptVariant}
                 asking={asking}
                 comparing={comparing}
-                disabled={loading || !activeItem}
+                disabled={loading || !activeItem || !models.some(
+                  (model) => model.model_id === selectedModel && (model.live || model.replay_items > 0)
+                )}
                 onModelChange={setSelectedModel}
                 onPromptChange={setPromptVariant}
                 onAsk={() => void handleAsk()}
