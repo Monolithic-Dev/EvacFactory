@@ -1,0 +1,41 @@
+{
+  "baselines": {},
+  "build_dir": "data\\samples",
+  "commands": {
+    "analyze": "uv run evacfactory analyze --runs none --plan ANALYSIS_PLAN.md --out reports",
+    "build": "uv run evacfactory build --seed 7 --n 400 --tier 1 --out data\\samples",
+    "card": "uv run evacfactory card --build data\\samples --runs none --out VALIDITY_CARD.md",
+    "verify": "uv run evacfactory verify --build data\\samples --strict"
+  },
+  "findings": [],
+  "human_audit": {
+    "defects": 0,
+    "fleiss_kappa": 0.0,
+    "n": 0,
+    "upper_bound_95": 1.0
+  },
+  "models": [],
+  "oracle2": {
+    "agreement_rate": 1.0,
+    "n_agree": 24,
+    "n_items": 24
+  },
+  "quartets": {
+    "n_quartets": 0,
+    "n_triples": 0
+  },
+  "second_family": {
+    "conformance": true,
+    "family": "gauge",
+    "n_items": 0,
+    "oracle2_status": "implemented"
+  },
+  "variation": {
+    "n_items": 24,
+    "n_orig": 24
+  },
+  "yield_funnel": {
+    "n_items": 0,
+    "n_scenes": 0
+  }
+}
