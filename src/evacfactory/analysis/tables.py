@@ -22,11 +22,23 @@ from evacfactory.core.io import ensure_dir
 _SEVERITY_WEIGHTS = {"critical": 1.0, "major": 0.5, "minor": 0.1}
 
 
+def _df_to_markdown(df: pd.DataFrame) -> str:
+    if df.empty:
+        return "_No data._\n"
+    cols = [str(c) for c in df.columns]
+    lines = [
+        "| " + " | ".join(cols) + " |",
+        "| " + " | ".join(["---"] * len(cols)) + " |",
+    ]
+    for row in df.itertuples(index=False, name=None):
+        lines.append("| " + " | ".join(str(v) for v in row) + " |")
+    return "\n".join(lines) + "\n"
+
+
 def _save_table(df: pd.DataFrame, out_dir: Path, name: str) -> None:
     ensure_dir(out_dir)
     df.to_csv(out_dir / f"{name}.csv", index=False)
-    md = df.to_markdown(index=False) if not df.empty else "_No data._\n"
-    (out_dir / f"{name}.md").write_text(str(md) + "\n", encoding="utf-8")
+    (out_dir / f"{name}.md").write_text(_df_to_markdown(df), encoding="utf-8")
 
 
 def generate_tables(
@@ -61,7 +73,9 @@ def generate_tables(
             band_accs: dict[str, float] = {}
             for b in ("easy", "medium", "hard"):
                 bdf = mdf[mdf["band"] == b]
-                band_accs[f"acc_{b}"] = float(bdf["correct"].astype(bool).mean()) if len(bdf) else 0.0
+                band_accs[f"acc_{b}"] = (
+                    float(bdf["correct"].astype(bool).mean()) if len(bdf) else 0.0
+                )
 
             penalty = 0.0
             for _, row in mdf[~mdf["correct"].astype(bool)].iterrows():
@@ -138,7 +152,19 @@ def generate_tables(
     t4_rows: list[dict[str, Any]] = []
     joined = (
         scores_df.merge(
-            items_df[["item_id", "scene_id", "difficulty_score", "n_rooms", "loop_density", "clutter", "label_density", "degradation", "resolution_long_side"]],
+            items_df[
+                [
+                    "item_id",
+                    "scene_id",
+                    "difficulty_score",
+                    "n_rooms",
+                    "loop_density",
+                    "clutter",
+                    "label_density",
+                    "degradation",
+                    "resolution_long_side",
+                ]
+            ],
             on="item_id",
             how="left",
         )
@@ -193,8 +219,12 @@ def generate_tables(
             if not odf.empty:
                 odf.insert(0, "model_id", str(mid))
                 t5_frames.append(odf)
-    t5 = pd.concat(t5_frames, ignore_index=True) if t5_frames else pd.DataFrame(
-        columns=["model_id", "term", "coef", "odds_ratio", "or_ci_lo", "or_ci_hi", "p_value"]
+    t5 = (
+        pd.concat(t5_frames, ignore_index=True)
+        if t5_frames
+        else pd.DataFrame(
+            columns=["model_id", "term", "coef", "odds_ratio", "or_ci_lo", "or_ci_hi", "p_value"]
+        )
     )
     _save_table(t5, out_dir, "T5_knob_odds_ratios")
 
