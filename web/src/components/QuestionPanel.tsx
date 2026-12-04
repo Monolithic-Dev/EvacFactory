@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { PublicItem } from '../api';
 
 interface QuestionPanelProps {
@@ -8,12 +8,24 @@ interface QuestionPanelProps {
   onScoreManual: (answer: string) => void;
 }
 
+const VARIANT_LABELS: Record<PublicItem['variant'], string> = {
+  orig: 'Original',
+  flip: 'Counterfactual Flip',
+  dist: 'Visual Distractor',
+  abl: 'Ablation',
+  abl_ctrl: 'Ablation Control',
+};
+
 export function QuestionPanel({ item, persona, goldBanner, onScoreManual }: QuestionPanelProps) {
   const [selected, setSelected] = useState('');
 
+  useEffect(() => {
+    setSelected('');
+  }, [item?.item_id]);
+
   if (!item) {
     return (
-      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+      <div className="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-4">
         <div className="h-5 w-2/3 animate-pulse rounded bg-slate-800" />
       </div>
     );
@@ -22,15 +34,27 @@ export function QuestionPanel({ item, persona, goldBanner, onScoreManual }: Ques
   return (
     <section
       aria-label="Question panel"
-      className="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4"
+      className="flex flex-col gap-3 rounded-2xl border border-slate-800/90 bg-slate-900/75 p-4 shadow-lg shadow-black/20 backdrop-blur"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-xs text-sky-300">
-          {item.skill_id} · {item.variant}
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="rounded-md border border-sky-500/30 bg-sky-950/60 px-2 py-0.5 font-mono text-xs font-semibold text-sky-300">
+            {item.skill_id}
+          </span>
+          <span className="rounded-md border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-xs font-medium text-slate-200">
+            {VARIANT_LABELS[item.variant] ?? item.variant}
+          </span>
+          <span className="rounded-md border border-slate-700/80 bg-slate-950 px-2 py-0.5 text-[11px] capitalize text-slate-400">
+            {item.difficulty.band} ({item.difficulty.score.toFixed(2)})
+          </span>
+        </div>
         <span
           data-testid="persona-rules-banner"
-          className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300"
+          className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
+            persona === 'wheelchair'
+              ? 'border-violet-500/40 bg-violet-950/50 text-violet-200'
+              : 'border-slate-700 bg-slate-800/70 text-slate-300'
+          }`}
         >
           {persona === 'wheelchair'
             ? 'Wheelchair rules: step-free exits & double doors only'
@@ -38,14 +62,17 @@ export function QuestionPanel({ item, persona, goldBanner, onScoreManual }: Ques
         </span>
       </div>
 
-      <p className="text-base font-medium text-slate-100">{item.question_text}</p>
+      <p className="text-base font-medium leading-relaxed text-white">{item.question_text}</p>
 
       {goldBanner && (
         <div
           data-testid="gold-banner"
-          className="rounded-md border border-emerald-500/40 bg-emerald-950/60 px-3 py-1.5 text-sm text-emerald-200"
+          className="flex items-center justify-between rounded-xl border border-emerald-500/40 bg-emerald-950/50 px-3.5 py-2 text-sm text-emerald-200"
         >
-          Gold answer: <strong>{goldBanner}</strong>
+          <span>Verified Dual-Oracle Gold Answer</span>
+          <strong className="rounded bg-emerald-900/70 px-2 py-0.5 font-mono text-emerald-100">
+            {goldBanner}
+          </strong>
         </div>
       )}
 
@@ -59,10 +86,10 @@ export function QuestionPanel({ item, persona, goldBanner, onScoreManual }: Ques
                 setSelected(opt);
                 onScoreManual(opt);
               }}
-              className={`rounded-md border px-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-sky-400 ${
+              className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-sky-400 ${
                 selected === opt
-                  ? 'border-sky-400 bg-sky-900/60 text-white'
-                  : 'border-slate-700 bg-slate-950 text-slate-200 hover:bg-slate-800'
+                  ? 'border-sky-400 bg-sky-900/70 text-white shadow-sm shadow-sky-900/40'
+                  : 'border-slate-700 bg-slate-950 text-slate-200 hover:border-slate-500 hover:bg-slate-800'
               }`}
             >
               {opt}
@@ -81,14 +108,14 @@ export function QuestionPanel({ item, persona, goldBanner, onScoreManual }: Ques
             type="text"
             value={selected}
             onChange={(e) => setSelected(e.target.value)}
-            placeholder="Enter answer…"
-            className="flex-1 rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400"
+            placeholder="Type your answer to test against Dual-Oracle gold…"
+            className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/50"
           />
           <button
             type="submit"
-            className="rounded-md bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-100 hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-400"
+            className="rounded-lg border border-slate-600 bg-slate-800 px-3.5 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-400"
           >
-            Check
+            Check Answer
           </button>
         </form>
       )}
