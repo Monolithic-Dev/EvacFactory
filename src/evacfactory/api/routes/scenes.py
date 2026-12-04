@@ -233,18 +233,15 @@ async def get_image(
 async def get_gauge_sample(seed: int = Query(default=7, ge=0, le=999999)) -> dict[str, Any]:
     """Generate a live second-family (gauge) dial-panel task with Dual-Oracle verification."""
     import base64
-    import random
     import tempfile
     from pathlib import Path
 
-    import numpy as np
-    from PIL import Image
-
     from evacfactory.families.gauge import GaugeKnobs, GaugePlugin
+    from evacfactory.verify.oracle2.gauge import GaugeOracle2
 
     plugin = GaugePlugin()
     scene = plugin.sample_scene(base_seed=seed, index=0, knobs=GaugeKnobs())
-    rng = random.Random(seed)
+    rng = make_streams(scene_seed(seed, 0)).questions
     skills = plugin.skills()
     valid_skills = [sk for sk in skills if not sk.preconditions(scene)]
     skill = valid_skills[seed % len(valid_skills)] if valid_skills else skills[0]
@@ -254,11 +251,9 @@ async def get_gauge_sample(seed: int = Query(default=7, ge=0, le=999999)) -> dic
     with tempfile.TemporaryDirectory() as tmp:
         rres = plugin.render(scene, Path(tmp))
         img_b64 = base64.b64encode(rres.image_path.read_bytes()).decode("ascii")
-        o2 = plugin.oracle2_factory()
-        o2_ans: Any = None
-        if o2 is not None and rres.idbuf_path is not None:
-            idbuf = np.array(Image.open(rres.idbuf_path))
-            o2_ans = o2.solve(idbuf, None, rres.render_meta, question)
+        o2 = GaugeOracle2()
+        o2_ans = o2.answer_from_image(rres.image_path, rres.render_meta, question)
+        agree = o2.agrees(question, rres.render_meta, gold1.answer, o2_ans)
 
     return {
         "family": "gauge",
@@ -268,7 +263,7 @@ async def get_gauge_sample(seed: int = Query(default=7, ge=0, le=999999)) -> dic
         "options": question.options,
         "o1_answer": gold1.answer,
         "o2_answer": o2_ans,
-        "agree": (str(gold1.answer) == str(o2_ans)) if o2_ans is not None else None,
-        "o2_status": "verified" if o2_ans is not None else "svd_hook_ready",
+        "agree": agree,
+        "o2_status": "verified" if agree else "disagreement",
         "image_data_url": f"data:image/png;base64,{img_b64}",
     }

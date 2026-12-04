@@ -951,9 +951,12 @@ def verify_build(
                 )
         if "G06_oracle_agree" in results and (
             not results["G06_oracle_agree"].passed
-            or not compare_answers(
-                it.skill_id, it.answer_type, it.answer, it.oracle.o2_answer
-            ).agree
+            or (
+                build_family == "evac"
+                and not compare_answers(
+                    it.skill_id, it.answer_type, it.answer, it.oracle.o2_answer
+                ).agree
+            )
         ):
             oracle_disagreements.append(it.item_id)
 
