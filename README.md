@@ -33,7 +33,7 @@ docker run --rm evac-factory:1.0.0 make verify SEED=7 N=50
 <!-- CARD_NUMBERS_START -->
 | Metric | Value |
 |---|---|
-| Validated items | 0 |
+| Validated items | 24 |
 | Oracle 2 agreement | 100.0% |
 | Complete quartets / triples | 0 / 0 |
 | Human audit (n / defects / 95% UB) | 0 / 0 / 1.0000 |

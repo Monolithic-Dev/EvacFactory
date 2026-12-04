@@ -8,17 +8,19 @@ from pathlib import Path
 
 from evacfactory.api.main import create_app
 from evacfactory.cli import app as cli_app
-from evacfactory.core import constants
+from evacfactory.core import constants, version
 from evacfactory.core.schemas import Band, Persona, SkillId, Style, Variant
 
 
 def check_all() -> list[str]:
     errors: list[str] = []
 
-    # 1. Key constants in core/constants.py
-    for name in ("CELL_M", "SCHEMA_VERSION", "AUDIT_N", "VIS_MIN", "ID_REGEX"):
+    # 1. Key constants in core/constants.py & core/version.py
+    for name in ("CELL_M", "AUDIT_N", "VIS_MIN", "ID_REGEX"):
         if not hasattr(constants, name):
             errors.append(f"Missing constant in core.constants: {name}")
+    if not hasattr(version, "SCHEMA_VERSION"):
+        errors.append("Missing constant in core.version: SCHEMA_VERSION")
 
     # 2. Core enums
     if len(list(SkillId)) < 12:
