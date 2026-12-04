@@ -1,0 +1,35 @@
+{
+  "model_id": "smolvlm-500m-instruct-q8_0",
+  "runtime": "llama.cpp b12977 (Windows CPU)",
+  "checkpoint_revision": "72e986006ef53e37cdd3f6d4241c90b0f01df376",
+  "model_sha256": "9d4612de6a42214499e301494a3ecc2be0abdd9de44e663bda63f1152fad1bf4",
+  "projector_sha256": "d1eb8b6b23979205fdf63703ed10f788131a3f812c7b1f72e0119d5d81295150",
+  "manifest_sha256": "1a55341978b65af6a567a1280faa2d8629e2e77d61d0f859f8ecdc3bdc704f9f",
+  "prompt": "p1",
+  "primary": {
+    "run_id": "pilot-tier1-smolvlm-q8",
+    "n": 65,
+    "correct": 0,
+    "abstained": 0,
+    "format_failures": 65,
+    "provider_errors": 0,
+    "responses_sha256": "894360cfe5d7e5591efdde7dd40e1c38c5f8d84e0ddcbdc1af247c59ffd3a4be",
+    "run_config_sha256": "0c2cc92545ee05565fad5ce0998f828cc1c5e4dbe456f0e1c27b127779793f92",
+    "complete_triples": 4,
+    "gvs": 0.0
+  },
+  "structured_diagnostic": {
+    "run_id": "pilot-tier1-smolvlm-structured",
+    "n": 12,
+    "correct": 0,
+    "abstained": 7,
+    "format_failures": 0,
+    "provider_errors": 0,
+    "responses_sha256": "17105ec09f4a98b6b605e4c5f64b8b378a736c989f8d934e7b96113a60c5b9af",
+    "run_config_sha256": "a52677a4ea7123820710a8e65e87327e1350d3d9449ad371c3d0afa527d56f34",
+    "changes": [
+      "image precedes text",
+      "JSON-schema constrained decoding"
+    ]
+  }
+}
