@@ -48,7 +48,7 @@ class RunSummary:
 def _stratified_order(items: list[Item], rng: np.random.Generator) -> list[Item]:
     buckets: dict[tuple[str, str], list[Item]] = defaultdict(list)
     for it in items:
-        buckets[(it.skill_id.value, it.difficulty.band.value)].append(it)
+        buckets[(str(it.skill_id), it.difficulty.band.value)].append(it)
 
     keys = sorted(buckets)
     for k in keys:
