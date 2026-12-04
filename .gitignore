@@ -20,6 +20,7 @@ data/builds/
 data/runs/
 data/cache/
 data/logs/
+data/demo_sessions/
 
 # Frontend
 web/node_modules/
