@@ -13,6 +13,7 @@ from evacfactory.verify.oracle2.idbuffer import (
     FLAG_EXIT_STEPS,
     FLAG_FIRE,
     rasterize,
+    save_idbuf,
 )
 
 
@@ -41,3 +42,15 @@ def test_flags_fire_and_steps() -> None:
     _, flags = rasterize(scene, px_per_cell=10.0, origin_px=(20, 20), size_px=(1000, 800))
     assert np.any(flags & FLAG_FIRE)
     assert np.any(flags & FLAG_EXIT_STEPS)
+
+
+def test_different_flags_do_not_overwrite_same_id_buffer(tmp_path) -> None:
+    ids = np.zeros((6, 6, 3), dtype=np.uint8)
+    flags = np.zeros((6, 6), dtype=np.uint8)
+    first_image, first_flags, _ = save_idbuf(ids, flags, tmp_path)
+    first_flag_bytes = first_flags.read_bytes()
+    flags[0, 0] = FLAG_FIRE
+    second_image, second_flags, _ = save_idbuf(ids, flags, tmp_path)
+    assert first_image != second_image
+    assert first_flags.read_bytes() == first_flag_bytes
+    assert second_flags.read_bytes() != first_flag_bytes

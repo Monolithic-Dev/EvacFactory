@@ -18,7 +18,7 @@
 ### 2. Accuracy & Validation (25%)
 - **Dual Independent Oracles:**
   - `Oracle 1` (`src/evacfactory/families/evac/oracle/graph.py`): Graph shortest-path & constraint solver over `SceneSpec`.
-  - `Oracle 2` (`src/evacfactory/verify/oracle2/`): Separate geometric solver that reconstructs structure from a pixel ID-buffer rasterized from the scene, using render geometry and scene labels. The `oracle2-independence` import contract isolates it from the graph oracle. Gauge has an SVD angle estimator and currently uses Oracle 1 for its task answers.
+  - `Oracle 2` (`src/evacfactory/verify/oracle2/`): Separate geometric solver that reconstructs structure from the saved ID-buffer and flags, using render geometry and scene labels. The `oracle2-independence` import contract isolates it from the graph oracle. Gauge has an SVD angle estimator and currently uses Oracle 1 for its task answers.
 - **12 Quality Gates (`G01`–`G12`):** Schema, connectivity, margin, ID-buffer visibility (`min_visibility`), OCR legibility, `O1 == O2` agreement, minimum stroke width, clutter overlap, structural deduplication, lexical-leak permutation test, twin validity, and determinism.
 - **Shortcut Baselines (`B01`–`B08`):** Automated anti-gaming baselines (`src/evacfactory/verify/baselines/`) verify that blind guessing, text-only heuristics, or simple pixel heuristics cannot game the benchmark.
 

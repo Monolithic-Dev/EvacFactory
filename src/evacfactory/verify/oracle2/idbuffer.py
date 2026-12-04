@@ -209,16 +209,19 @@ def rasterize(
 
 
 def save_idbuf(idbuf: np.ndarray, flags: np.ndarray, out_dir: Path) -> tuple[Path, Path, str]:
-    """Save idbuf and flags PNGs content-addressed under `out_dir/idbuf/<sha[:2]>/`."""
+    """Save the ID-buffer and its flags under a digest of both PNGs."""
     import io
 
     buf = io.BytesIO()
     Image.fromarray(idbuf, mode="RGB").save(buf, format="PNG", compress_level=6)
     raw = buf.getvalue()
-    sha = sha256_bytes(raw)
+    flag_buffer = io.BytesIO()
+    Image.fromarray(flags, mode="L").save(flag_buffer, format="PNG", compress_level=6)
+    raw_flags = flag_buffer.getvalue()
+    sha = sha256_bytes(bytes.fromhex(sha256_bytes(raw)) + raw_flags)
     sub = ensure_dir(out_dir / "idbuf" / sha[:2])
     id_path = sub / f"{sha}.png"
     fl_path = sub / f"{sha}_flags.png"
     id_path.write_bytes(raw)
-    Image.fromarray(flags, mode="L").save(fl_path, format="PNG", compress_level=6)
+    fl_path.write_bytes(raw_flags)
     return id_path, fl_path, sha
