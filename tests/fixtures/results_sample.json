@@ -1,0 +1,42 @@
+{
+  "models": ["sample-replay-model"],
+  "by_skill_band": [
+    {
+      "model_id": "sample-replay-model",
+      "skill_id": "sk01_reachability",
+      "band": "easy",
+      "n": 50,
+      "acc": 0.84,
+      "ci": [0.71, 0.92]
+    },
+    {
+      "model_id": "sample-replay-model",
+      "skill_id": "sk02_nearest_exit",
+      "band": "medium",
+      "n": 50,
+      "acc": 0.68,
+      "ci": [0.54, 0.79]
+    },
+    {
+      "model_id": "sample-replay-model",
+      "skill_id": "sk06_persona_route",
+      "band": "hard",
+      "n": 50,
+      "acc": 0.52,
+      "ci": [0.38, 0.65]
+    }
+  ],
+  "gvs": {
+    "sample-replay-model": {
+      "gvs": 0.74,
+      "flip_rate": 0.71,
+      "dist_stab": 0.89,
+      "abl_abst": 0.66
+    }
+  },
+  "safety": {
+    "sample-replay-model": {
+      "critical_rate": 0.08
+    }
+  }
+}
