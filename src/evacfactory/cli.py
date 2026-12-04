@@ -173,9 +173,18 @@ def analyze_cmd(
     runs: str = typer.Option(..., "--runs", help="Comma-separated run directories."),
     plan: Path = typer.Option(Path("ANALYSIS_PLAN.md"), "--plan", help="Analysis plan path."),
     out: Path = typer.Option(Path("reports/"), "--out", help="Output reports directory."),
+    build: Path = typer.Option(Path("data/samples"), "--build", help="Build directory."),
+    audit: Path | None = typer.Option(None, "--audit", help="Optional audit directory."),
 ) -> None:
     """Generate tables and figures per ANALYSIS_PLAN.md."""
-    _not_implemented("analyze")
+    from evacfactory.analysis import run_all
+
+    run_dirs = [Path(r.strip()) for r in runs.split(",") if r.strip()]
+    res = run_all(run_dirs, plan=plan, out=out, build_dir=build, audit_dir=audit)
+    typer.echo(
+        f"analyze complete: tables={len(res['tables'])} figures={len(res['figures'])} -> {out}"
+    )
+    raise typer.Exit(code=EXIT_OK)
 
 
 @app.command("card")
@@ -183,9 +192,15 @@ def card_cmd(
     build: Path = typer.Option(..., "--build", help="Build directory."),
     runs: str = typer.Option(..., "--runs", help="Comma-separated run directories."),
     out: Path = typer.Option(Path("VALIDITY_CARD.md"), "--out", help="Output Validity Card path."),
+    audit: Path | None = typer.Option(None, "--audit", help="Optional audit directory."),
 ) -> None:
     """Write the Validity Card."""
-    _not_implemented("card")
+    from evacfactory.analysis.card import build_card
+
+    run_dirs = [Path(r.strip()) for r in runs.split(",") if r.strip()]
+    art = build_card(build, run_dirs, audit_dir=audit, out_md=out)
+    typer.echo(f"card complete: {art.md_path} + {art.json_path}")
+    raise typer.Exit(code=EXIT_OK)
 
 
 @app.command("audit-sample")
@@ -196,7 +211,13 @@ def audit_sample_cmd(
     out: Path = typer.Option(Path("audit/"), "--out", help="Output audit directory."),
 ) -> None:
     """Draw the stratified human audit sample."""
-    _not_implemented("audit-sample")
+    from evacfactory.verify.audit.sample import draw_sample
+
+    res = draw_sample(build, n=n, seed=seed, out_dir=out)
+    typer.echo(
+        f"audit-sample complete: n={len(res.item_ids)} commit={res.frozen_commit} -> {res.out_dir}"
+    )
+    raise typer.Exit(code=EXIT_OK)
 
 
 @app.command("audit-score")
@@ -205,7 +226,14 @@ def audit_score_cmd(
     audit: Path = typer.Option(Path("audit/"), "--audit", help="Audit directory."),
 ) -> None:
     """Score the human audit and compute the defect bound."""
-    _not_implemented("audit-score")
+    from evacfactory.verify.audit.score import score_audit
+
+    res = score_audit(audit, build_dir=build)
+    typer.echo(
+        f"audit-score complete: n={res.n} defects={res.defects} "
+        f"upper_bound_95={res.upper_bound_95:.4f} kappa={res.fleiss_kappa:.3f}"
+    )
+    raise typer.Exit(code=EXIT_OK)
 
 
 @app.command("export-replay")
