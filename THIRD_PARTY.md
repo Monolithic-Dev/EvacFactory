@@ -1,6 +1,119 @@
-# Third-Party Licenses and Notices
+# Third-Party Notices & Licences
 
-| Component / Library | License | Use |
-|---|---|---|
-| Noto Sans (Regular, Bold) | SIL Open Font License 1.1 (`assets/fonts/OFL.txt`) | Floor plan room, exit, and legend typography |
-| Python runtime & core libraries | Various OSI-approved (MIT, BSD, Apache-2.0) | Scene generation, verification, harness, API |
+## Fonts & System Tools
+- **Noto Sans (`assets/fonts/NotoSans-*.ttf`):** SIL Open Font License 1.1 (OFL-1.1)
+- **Tesseract OCR:** Apache License 2.0
+
+## Python Dependencies (`uv.lock`, 109 packages)
+
+| Package | Version |
+|---|---|
+| `aiolimiter` | `1.3.0` |
+| `annotated-doc` | `0.0.7` |
+| `annotated-types` | `0.8.0` |
+| `anthropic` | `2.16.0` |
+| `anyio` | `4.16.0` |
+| `ast-serialize` | `0.13.1` |
+| `certifi` | `2026.11.20` |
+| `cffi` | `2.1.1` |
+| `cfgv` | `3.5.0` |
+| `charset-normalizer` | `3.5.3` |
+| `click` | `8.5.1` |
+| `cloudpickle` | `3.1.3` |
+| `colorama` | `0.4.6` |
+| `contourpy` | `1.3.3` |
+| `contourpy` | `1.4.0` |
+| `cryptography` | `51.0.0` |
+| `cycler` | `0.12.1` |
+| `distlib` | `0.4.4` |
+| `distro` | `1.9.0` |
+| `docstring-parser` | `0.18.0` |
+| `duckdb` | `2.0.1` |
+| `evacfactory` | `0.1.0` |
+| `execnet` | `2.1.2` |
+| `fastapi` | `0.165.0` |
+| `filelock` | `4.3.2` |
+| `fonttools` | `4.69.1` |
+| `formulaic` | `1.2.2` |
+| `google-auth` | `2.63.1` |
+| `google-genai` | `3.6.1` |
+| `grimp` | `3.20` |
+| `h11` | `0.16.0` |
+| `httpcore` | `1.0.9` |
+| `httpcore2` | `2.17.0` |
+| `httpx` | `0.29.0` |
+| `httpx2` | `2.17.0` |
+| `httpx2-jsfetch` | `1.0` |
+| `hypothesis` | `6.170.27` |
+| `identify` | `2.6.20` |
+| `idna` | `3.20` |
+| `imagehash` | `4.3.2` |
+| `import-linter` | `2.17` |
+| `iniconfig` | `2.3.1` |
+| `interface-meta` | `2.0.1` |
+| `jiter` | `0.19.0` |
+| `joblib` | `1.6.0` |
+| `kiwisolver` | `1.5.1` |
+| `librt` | `0.17.0` |
+| `markdown-it-py` | `4.3.0` |
+| `matplotlib` | `3.11.2` |
+| `mdurl` | `0.1.2` |
+| `mypy` | `2.4.1` |
+| `mypy-extensions` | `1.2.0` |
+| `narwhals` | `2.30.0` |
+| `networkx` | `3.6.1` |
+| `networkx` | `3.7` |
+| `nodeenv` | `1.12.0` |
+| `numpy` | `2.4.6` |
+| `numpy` | `2.5.5` |
+| `openai` | `3.62.2` |
+| `opentelemetry-api` | `1.45.3` |
+| `packaging` | `26.4` |
+| `pandas` | `3.1.2` |
+| `pathspec` | `1.1.1` |
+| `patsy` | `1.0.3` |
+| `pillow` | `13.0.0` |
+| `platformdirs` | `4.14.9` |
+| `pluggy` | `1.7.0` |
+| `pre-commit` | `4.7.0` |
+| `pyarrow` | `26.0.1` |
+| `pyasn1` | `0.6.5` |
+| `pyasn1-modules` | `0.4.2` |
+| `pycparser` | `3.12` |
+| `pydantic` | `2.14.4` |
+| `pydantic-core` | `2.50.5` |
+| `pygments` | `2.21.0` |
+| `pyparsing` | `3.3.3` |
+| `pytesseract` | `0.3.13` |
+| `pytest` | `9.2.0` |
+| `pytest-xdist` | `3.8.0` |
+| `python-dateutil` | `4.0.0` |
+| `python-discovery` | `1.9.9` |
+| `pywavelets` | `1.10.0` |
+| `pywavelets` | `1.9.0` |
+| `pyyaml` | `6.0.4` |
+| `requests` | `2.34.2` |
+| `rich` | `15.0.0` |
+| `ruff` | `0.17.6` |
+| `scikit-learn` | `1.9.1` |
+| `scipy` | `1.17.1` |
+| `scipy` | `1.18.1` |
+| `shapely` | `2.2.0` |
+| `shellingham` | `1.5.4` |
+| `sniffio` | `1.3.1` |
+| `sortedcontainers` | `2.4.0` |
+| `starlette` | `1.10.0` |
+| `statsmodels` | `0.15.0` |
+| `tenacity` | `9.1.4` |
+| `threadpoolctl` | `3.8.0` |
+| `truststore` | `0.10.5` |
+| `typer` | `0.29.3` |
+| `types-pyyaml` | `6.0.12.20261122` |
+| `typing-extensions` | `4.16.0` |
+| `typing-inspection` | `0.4.5` |
+| `tzdata` | `2026.6` |
+| `urllib3` | `2.8.0` |
+| `uvicorn` | `0.55.0` |
+| `virtualenv` | `21.15.14` |
+| `websockets` | `17.4` |
+| `wrapt` | `2.5.2` |
