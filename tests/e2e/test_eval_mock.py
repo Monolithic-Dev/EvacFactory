@@ -1,4 +1,5 @@
 import asyncio
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -84,6 +85,8 @@ def test_eval_with_mock_and_replay_and_probe(tmp_path: Path) -> None:
     assert res2.calls == 0
     resps = read_jsonl(runs_root / "r001" / "responses.jsonl", model=Response)
     assert len(resps) == 20
+    persisted = json.loads((runs_root / "r001" / "summary.json").read_text(encoding="utf-8"))
+    assert persisted["calls"] == 20
 
     # 4. ReplayStore serves ask_one in replay mode
     store = ReplayStore(runs_root)

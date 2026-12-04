@@ -7,17 +7,19 @@ from pathlib import Path
 
 import pandas as pd
 
+import evacfactory.families  # noqa: F401
 from evacfactory.core.constants import ANS_CBD
 from evacfactory.core.io import ensure_dir
 from evacfactory.core.plugin import get_plugin
-from evacfactory.core.schemas import Gold, Item, Response, SceneSpec, Score, Severity
+from evacfactory.core.schemas import Family, Gold, Item, Response, SceneSpec, Score, Severity
+from evacfactory.families.gauge.schemas import GaugeScene
 
 logger = logging.getLogger(__name__)
 
 
 def score_response(
     item: Item,
-    scene: SceneSpec | None,
+    scene: SceneSpec | GaugeScene | None,
     response: Response,
 ) -> Score:
     """Score one Response against `item` using the family Skill.score."""
@@ -56,7 +58,7 @@ def score_response(
         sev = None if correct else Severity.MINOR
 
     failure_modes: list[str] = []
-    if not correct:
+    if not correct and item.family == Family.EVAC and not isinstance(scene, GaugeScene):
         try:
             from evacfactory.families.evac.oracle.faulty_worlds import attribute  # type: ignore[import-not-found]
 

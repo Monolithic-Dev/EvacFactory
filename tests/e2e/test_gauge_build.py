@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
 import math
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 from evacfactory.analysis.card import build_card
+from evacfactory.core.config import ModelEntry, ModelsConfig
 from evacfactory.families.gauge.render import value_to_angle_deg
+from evacfactory.harness.runner import run_eval
 from evacfactory.pipeline import build, verify_build
 from evacfactory.verify.oracle2.gauge import GaugeOracle2, estimate_angle_from_pixels
 
@@ -22,6 +26,22 @@ def test_gauge_build_verify_and_card(tmp_path: Path) -> None:
     vrep = verify_build(bdir, strict=True)
     assert vrep.passed is True
     assert not vrep.manifest_errors
+
+    model = ModelEntry(id="gauge-mock", provider="mock", api_model="perfect")
+    runs = tmp_path / "runs"
+    asyncio.run(
+        run_eval(
+            bdir,
+            [model.id],
+            sample=4,
+            models_config=ModelsConfig(models=[model]),
+            cache_path=tmp_path / "cache.sqlite",
+            runs_root=runs,
+        )
+    )
+    scores = pd.read_parquet(runs / "r001" / "scores.parquet")
+    assert len(scores) == 4
+    assert scores["correct"].all()
 
     card = build_card(
         Path("data/samples"),

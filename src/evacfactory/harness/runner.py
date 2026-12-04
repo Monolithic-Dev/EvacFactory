@@ -18,8 +18,9 @@ from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponen
 from evacfactory.core.config import ModelEntry, ModelsConfig, load_models_config
 from evacfactory.core.hashing import canonical_json, sha256_bytes, sha256_file
 from evacfactory.core.io import ensure_dir, iter_jsonl, read_jsonl
-from evacfactory.core.schemas import Item, Response, SceneSpec, Score
+from evacfactory.core.schemas import Family, Item, Response, SceneSpec, Score
 from evacfactory.core.version import git_short_hash
+from evacfactory.families.gauge.schemas import GaugeScene
 from evacfactory.harness.adapters.anthropic import AdapterError
 from evacfactory.harness.adapters.base import AdapterResult, ModelAdapter
 from evacfactory.harness.adapters.registry import build_adapter
@@ -47,7 +48,7 @@ class RunSummary:
 def _stratified_order(items: list[Item], rng: np.random.Generator) -> list[Item]:
     buckets: dict[tuple[str, str], list[Item]] = defaultdict(list)
     for it in items:
-        buckets[(it.skill_id.value, it.difficulty.band.value)].append(it)
+        buckets[(str(it.skill_id), it.difficulty.band.value)].append(it)
 
     keys = sorted(buckets)
     for k in keys:
@@ -383,11 +384,9 @@ async def run_eval(
             raise KeyError(f"Model {mid!r} not found in {models_config_path}")
 
     items: list[Item] = read_jsonl(build_dir / "items.jsonl", model=Item)
-    scenes_list: list[SceneSpec] = (
-        read_jsonl(build_dir / "scenes.jsonl", model=SceneSpec)
-        if (build_dir / "scenes.jsonl").exists()
-        else []
-    )
+    scenes_path = build_dir / "scenes.jsonl"
+    scene_model = GaugeScene if items and items[0].family == Family.GAUGE else SceneSpec
+    scenes_list = read_jsonl(scenes_path, model=scene_model) if scenes_path.is_file() else []
     scenes_by_id = {s.scene_id: s for s in scenes_list}
 
     run_seed = seed if seed is not None else int(sha256_bytes(run_id.encode())[:8], 16)
@@ -452,6 +451,9 @@ async def run_eval(
     cfg_path.write_text(json.dumps(run_cfg, indent=2, sort_keys=True), encoding="utf-8")
     cache = LLMCache(cache_path)
     budget = BudgetGuard(max_usd=max_usd)
+    budget.spent_usd = sum(
+        response.cost_usd or 0.0 for response in existing_responses if response.source == "live"
+    )
     item_lookup = {item.item_id: item for item in sampled}
 
     new_responses: list[Response] = []
@@ -530,11 +532,14 @@ async def run_eval(
         json.dumps(
             {
                 "run_id": summary.run_id,
-                "calls": summary.calls,
-                "cache_hits": summary.cache_hits,
-                "format_failures": summary.format_failures,
-                "errors": summary.errors,
-                "total_tokens": summary.total_tokens,
+                "calls": len(all_responses),
+                "cache_hits": sum(response.source == "cache" for response in all_responses),
+                "format_failures": sum(response.format_failure for response in all_responses),
+                "errors": sum(bool(response.error) for response in all_responses),
+                "total_tokens": sum(
+                    (response.input_tokens or 0) + (response.output_tokens or 0)
+                    for response in all_responses
+                ),
                 "spent_usd": summary.spent_usd,
             },
             indent=2,
