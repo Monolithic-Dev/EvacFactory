@@ -36,7 +36,9 @@ def _save_fig(fig: plt.Figure, out_dir: Path, name: str, caption: str) -> None:
 def fig_f1_heatmap(scores_df: pd.DataFrame, out_dir: Path) -> None:
     fig, ax = plt.subplots(figsize=(7, 4.5))
     if not scores_df.empty:
-        piv = scores_df.pivot_table(index="skill_id", columns="band", values="correct", aggfunc="mean")
+        piv = scores_df.pivot_table(
+            index="skill_id", columns="band", values="correct", aggfunc="mean"
+        )
         cols = [c for c in ("easy", "medium", "hard") if c in piv.columns]
         piv = piv[cols] if cols else piv
         arr = piv.fillna(0.0).to_numpy(dtype=float)
@@ -47,9 +49,13 @@ def fig_f1_heatmap(scores_df: pd.DataFrame, out_dir: Path) -> None:
         ax.set_yticklabels(list(piv.index))
         for i in range(arr.shape[0]):
             for j in range(arr.shape[1]):
-                ax.text(j, i, f"{arr[i, j]:.0%}", ha="center", va="center", color="black", fontsize=8)
+                ax.text(
+                    j, i, f"{arr[i, j]:.0%}", ha="center", va="center", color="black", fontsize=8
+                )
     ax.set_title("F1: Accuracy by Skill and Difficulty Band")
-    _save_fig(fig, out_dir, "F1_heatmap", "Accuracy across skills and knob-assigned difficulty bands.")
+    _save_fig(
+        fig, out_dir, "F1_heatmap", "Accuracy across skills and knob-assigned difficulty bands."
+    )
 
 
 def fig_f2_difficulty(scores_df: pd.DataFrame, items_df: pd.DataFrame, out_dir: Path) -> None:
@@ -60,13 +66,21 @@ def fig_f2_difficulty(scores_df: pd.DataFrame, items_df: pd.DataFrame, out_dir: 
             bins = pd.cut(g["difficulty_score"], bins=5, duplicates="drop")
             agg = g.groupby(bins, observed=False)["correct"].mean()
             xs = np.arange(len(agg))
-            ax.plot(xs, agg.to_numpy(dtype=float), marker="o", label=str(mid), color=OKABE_ITO[idx % len(OKABE_ITO)])
+            ax.plot(
+                xs,
+                agg.to_numpy(dtype=float),
+                marker="o",
+                label=str(mid),
+                color=OKABE_ITO[idx % len(OKABE_ITO)],
+            )
         ax.legend(fontsize=8)
     ax.set_ylim(0, 1.05)
     ax.set_ylabel("Accuracy")
     ax.set_xlabel("Difficulty Quantile")
     ax.set_title("F2: Accuracy vs Difficulty Score")
-    _save_fig(fig, out_dir, "F2_difficulty", "Accuracy trend across increasing difficulty bins per model.")
+    _save_fig(
+        fig, out_dir, "F2_difficulty", "Accuracy trend across increasing difficulty bins per model."
+    )
 
 
 def fig_f3_shortcut_gap(quartet_df: pd.DataFrame, out_dir: Path) -> None:
@@ -84,7 +98,12 @@ def fig_f3_shortcut_gap(quartet_df: pd.DataFrame, out_dir: Path) -> None:
         ax.legend(fontsize=8)
     ax.set_ylim(0, 1.05)
     ax.set_title("F3: Original Accuracy vs Grounded Validity Score (GVS)")
-    _save_fig(fig, out_dir, "F3_shortcut_gap", "Comparison of single-item orig accuracy against full-group GVS.")
+    _save_fig(
+        fig,
+        out_dir,
+        "F3_shortcut_gap",
+        "Comparison of single-item orig accuracy against full-group GVS.",
+    )
 
 
 def fig_f4_persona_pairs(pairs_df: pd.DataFrame, out_dir: Path) -> None:
@@ -93,14 +112,31 @@ def fig_f4_persona_pairs(pairs_df: pd.DataFrame, out_dir: Path) -> None:
     if pmap:
         models = sorted(pmap)
         x = np.arange(len(models))
-        ax.bar(x - 0.18, [pmap[m]["sk02_acc"] for m in models], width=0.35, label="sk02 (default)", color=OKABE_ITO[0])
-        ax.bar(x + 0.18, [pmap[m]["sk06_acc"] for m in models], width=0.35, label="sk06 (wheelchair)", color=OKABE_ITO[3])
+        ax.bar(
+            x - 0.18,
+            [pmap[m]["sk02_acc"] for m in models],
+            width=0.35,
+            label="sk02 (default)",
+            color=OKABE_ITO[0],
+        )
+        ax.bar(
+            x + 0.18,
+            [pmap[m]["sk06_acc"] for m in models],
+            width=0.35,
+            label="sk06 (wheelchair)",
+            color=OKABE_ITO[3],
+        )
         ax.set_xticks(x)
         ax.set_xticklabels(models, rotation=15, ha="right")
         ax.legend(fontsize=8)
     ax.set_ylim(0, 1.05)
     ax.set_title("F4: Persona Pairs (sk02 vs sk06)")
-    _save_fig(fig, out_dir, "F4_persona_pairs", "Matched-scene comparison of default vs wheelchair routing accuracy.")
+    _save_fig(
+        fig,
+        out_dir,
+        "F4_persona_pairs",
+        "Matched-scene comparison of default vs wheelchair routing accuracy.",
+    )
 
 
 def fig_f5_abstention(scores_df: pd.DataFrame, out_dir: Path) -> None:
@@ -109,27 +145,57 @@ def fig_f5_abstention(scores_df: pd.DataFrame, out_dir: Path) -> None:
     if amap:
         models = sorted(amap)
         x = np.arange(len(models))
-        ax.bar(x - 0.25, [amap[m]["orig_acc"] for m in models], width=0.25, label="orig acc", color=OKABE_ITO[0])
-        ax.bar(x, [amap[m]["abst_acc"] for m in models], width=0.25, label="abl abst_acc", color=OKABE_ITO[2])
-        ax.bar(x + 0.25, [amap[m]["over_abst"] for m in models], width=0.25, label="abl_ctrl over_abst", color=OKABE_ITO[3])
+        ax.bar(
+            x - 0.25,
+            [amap[m]["orig_acc"] for m in models],
+            width=0.25,
+            label="orig acc",
+            color=OKABE_ITO[0],
+        )
+        ax.bar(
+            x,
+            [amap[m]["abst_acc"] for m in models],
+            width=0.25,
+            label="abl abst_acc",
+            color=OKABE_ITO[2],
+        )
+        ax.bar(
+            x + 0.25,
+            [amap[m]["over_abst"] for m in models],
+            width=0.25,
+            label="abl_ctrl over_abst",
+            color=OKABE_ITO[3],
+        )
         ax.set_xticks(x)
         ax.set_xticklabels(models, rotation=15, ha="right")
         ax.legend(fontsize=8)
     ax.set_ylim(0, 1.05)
     ax.set_title("F5: Abstention Matrix (abl vs abl_ctrl vs orig)")
-    _save_fig(fig, out_dir, "F5_abstention", "Abstention calibration across original, ablated, and control items.")
+    _save_fig(
+        fig,
+        out_dir,
+        "F5_abstention",
+        "Abstention calibration across original, ablated, and control items.",
+    )
 
 
 def fig_f6_failure_modes(scores_df: pd.DataFrame, out_dir: Path) -> None:
     fig, ax = plt.subplots(figsize=(7, 4))
     fms = failure_mode_shares(scores_df)
     if not fms.empty:
-        piv = fms.pivot_table(index="model_id", columns="failure_mode", values="share", aggfunc="sum").fillna(0.0)
+        piv = fms.pivot_table(
+            index="model_id", columns="failure_mode", values="share", aggfunc="sum"
+        ).fillna(0.0)
         piv.plot(kind="bar", stacked=True, ax=ax, color=OKABE_ITO[: len(piv.columns)])
         ax.legend(fontsize=7, bbox_to_anchor=(1.02, 1), loc="upper left")
     ax.set_ylim(0, 1.05)
     ax.set_title("F6: Failure-Mode Shares")
-    _save_fig(fig, out_dir, "F6_failure_modes", "Distribution of attributed failure modes among incorrect predictions.")
+    _save_fig(
+        fig,
+        out_dir,
+        "F6_failure_modes",
+        "Distribution of attributed failure modes among incorrect predictions.",
+    )
 
 
 def fig_f7_probe(scores_df: pd.DataFrame, probe_df: pd.DataFrame, out_dir: Path) -> None:
@@ -137,14 +203,31 @@ def fig_f7_probe(scores_df: pd.DataFrame, probe_df: pd.DataFrame, out_dir: Path)
     pvr = perception_vs_reasoning(scores_df, probe_df)
     if not pvr.empty:
         x = np.arange(len(pvr))
-        ax.bar(x - 0.18, pvr["perception_fail_share"], width=0.35, label="Perception fail", color=OKABE_ITO[1])
-        ax.bar(x + 0.18, pvr["reasoning_fail_share"], width=0.35, label="Reasoning fail", color=OKABE_ITO[4])
+        ax.bar(
+            x - 0.18,
+            pvr["perception_fail_share"],
+            width=0.35,
+            label="Perception fail",
+            color=OKABE_ITO[1],
+        )
+        ax.bar(
+            x + 0.18,
+            pvr["reasoning_fail_share"],
+            width=0.35,
+            label="Reasoning fail",
+            color=OKABE_ITO[4],
+        )
         ax.set_xticks(x)
         ax.set_xticklabels(list(pvr["model_id"]), rotation=15, ha="right")
         ax.legend(fontsize=8)
     ax.set_ylim(0, 1.05)
     ax.set_title("F7: Perception vs Reasoning Failures (Probe)")
-    _save_fig(fig, out_dir, "F7_probe_attribution", "Share of wrong probed items with incorrect vs exact extracted graph.")
+    _save_fig(
+        fig,
+        out_dir,
+        "F7_probe_attribution",
+        "Share of wrong probed items with incorrect vs exact extracted graph.",
+    )
 
 
 def fig_f8_safety(scores_df: pd.DataFrame, out_dir: Path) -> None:
@@ -174,12 +257,21 @@ def fig_f9_funnel(build_dir: Path, out_dir: Path) -> None:
     if gsum.is_file():
         data = json.loads(gsum.read_text(encoding="utf-8"))
         labels = ["Scenes", "Generated", "Accepted"]
-        vals = [data.get("n_scenes", 0), data.get("n_generated", data.get("n_items", 0)), data.get("n_accepted", data.get("n_items", 0))]
+        vals = [
+            data.get("n_scenes", 0),
+            data.get("n_generated", data.get("n_items", 0)),
+            data.get("n_accepted", data.get("n_items", 0)),
+        ]
         ax.bar(labels, vals, color=OKABE_ITO[0])
         for i, v in enumerate(vals):
             ax.text(i, v, str(v), ha="center", va="bottom", fontsize=9)
     ax.set_title("F9: Build Yield Funnel")
-    _save_fig(fig, out_dir, "F9_yield_funnel", "Scene-to-accepted-item yield funnel through verification gates.")
+    _save_fig(
+        fig,
+        out_dir,
+        "F9_yield_funnel",
+        "Scene-to-accepted-item yield funnel through verification gates.",
+    )
 
 
 def fig_f10_audit(audit_dir: Path | None, out_dir: Path) -> None:
@@ -189,10 +281,19 @@ def fig_f10_audit(audit_dir: Path | None, out_dir: Path) -> None:
         ub = float(data.get("upper_bound_95", 0.0247))
         d = int(data.get("defects", 0))
         n = int(data.get("n", 120))
-        ax.bar(["Observed Rate", "95% Upper Bound"], [d / max(1, n), ub], color=[OKABE_ITO[2], OKABE_ITO[1]])
+        ax.bar(
+            ["Observed Rate", "95% Upper Bound"],
+            [d / max(1, n), ub],
+            color=[OKABE_ITO[2], OKABE_ITO[1]],
+        )
         ax.text(1, ub, f"{ub:.4f}", ha="center", va="bottom", fontsize=9)
     ax.set_title("F10: Human Audit Defect Bound")
-    _save_fig(fig, out_dir, "F10_audit_bound", "Human audit observed defect rate and 95% Clopper-Pearson upper bound.")
+    _save_fig(
+        fig,
+        out_dir,
+        "F10_audit_bound",
+        "Human audit observed defect rate and 95% Clopper-Pearson upper bound.",
+    )
 
 
 def generate_figures(
