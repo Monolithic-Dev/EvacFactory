@@ -119,8 +119,9 @@ def render(
 
         # Needle
         n_ang = math.radians(value_to_angle_deg(dial.value, dial.min, dial.max))
-        nx = cx + math.cos(n_ang) * (rad - 34)
-        ny = cy + math.sin(n_ang) * (rad - 34)
+        needle_radius = rad - 90
+        nx = cx + math.cos(n_ang) * needle_radius
+        ny = cy + math.sin(n_ang) * needle_radius
         draw.line([(cx, cy), (nx, ny)], fill=(185, 28, 28), width=8)
         draw.ellipse([cx - 12, cy - 12, cx + 12, cy + 12], fill=(15, 23, 42))
 

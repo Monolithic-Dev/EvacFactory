@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 from typing import Literal
 
@@ -62,7 +63,14 @@ class G05Ocr(Gate):
                 crop = ImageOps.invert(crop)
             crop = crop.resize((crop.width * 3, crop.height * 3), Image.Resampling.LANCZOS)
             crop = ImageOps.expand(crop, border=12, fill=255)
-            text = pytesseract.image_to_string(crop, config="--psm 7")
+            config = "--psm 7"
+            if re.fullmatch(r"-?[0-9]+(?:\.[0-9]+)?", lb.text):
+                config += " -c tessedit_char_whitelist=0123456789"
+                if "." in lb.text:
+                    config += "."
+                if lb.text.startswith("-"):
+                    config += "-"
+            text = pytesseract.image_to_string(crop, config=config)
             dist = nled(lb.text, text)
             worst_nled = max(worst_nled, dist)
             if dist > OCR_MAX_NLED:

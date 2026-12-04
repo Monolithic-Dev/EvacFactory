@@ -43,4 +43,4 @@ jobs:
         run: |
           container=$(docker run -d -p 127.0.0.1:8000:8000 evac-factory:nightly make demo)
           trap 'docker rm -f "$container"' EXIT
-          curl --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/
+          curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8000/

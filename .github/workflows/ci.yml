@@ -72,5 +72,5 @@ jobs:
           uv run --frozen evacfactory serve --build data/samples --mode replay --host 127.0.0.1 --port 8000 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
-          curl --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/api/v1/health
+          curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8000/api/v1/health
           npm --prefix web run test:e2e
