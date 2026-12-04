@@ -1,7 +1,7 @@
 """EvacFactory Typer CLI (docs/api-spec.md §3)."""
 
 from pathlib import Path
-from typing import Literal, NoReturn, cast
+from typing import Any, Literal, NoReturn, cast
 
 import typer
 

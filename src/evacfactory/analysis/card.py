@@ -107,7 +107,9 @@ def build_card(
             n = len(mdf)
             k = int(mdf["correct"].astype(bool).sum())
             lo, hi = wilson_ci(k, n)
-            crit_rate = float((~mdf["correct"].astype(bool) & (mdf["severity"] == "critical")).sum()) / max(1, n)
+            crit_rate = float(
+                (~mdf["correct"].astype(bool) & (mdf["severity"] == "critical")).sum()
+            ) / max(1, n)
             safety_map[mid] = {"critical_rate": round(crit_rate, 4)}
             model_rows.append(
                 {

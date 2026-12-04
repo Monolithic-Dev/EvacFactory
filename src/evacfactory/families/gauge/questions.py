@@ -57,7 +57,9 @@ class Gk01ReadValue:
             evidence=Evidence(elements=[d.id, f"{d.id}_needle"], min_visibility=1.0),
         )
 
-    def score(self, gold: Gold, pred: Any, scene: GaugeScene | None = None) -> tuple[bool, float, Severity | None]:
+    def score(
+        self, gold: Gold, pred: Any, scene: GaugeScene | None = None
+    ) -> tuple[bool, float, Severity | None]:
         _ = scene
         try:
             p = float(pred)
@@ -94,7 +96,9 @@ class Gk02ClosestToRed:
             evidence=Evidence(elements=[best.id, f"{best.id}_needle"], min_visibility=1.0),
         )
 
-    def score(self, gold: Gold, pred: Any, scene: GaugeScene | None = None) -> tuple[bool, float, Severity | None]:
+    def score(
+        self, gold: Gold, pred: Any, scene: GaugeScene | None = None
+    ) -> tuple[bool, float, Severity | None]:
         _ = scene
         ok = _norm(pred) == _norm(gold.answer)
         return (True, 1.0, None) if ok else (False, 0.0, Severity.MINOR)
@@ -124,7 +128,9 @@ class Gk03InRedZone:
             evidence=Evidence(elements=[d.id, f"{d.id}_needle"], min_visibility=1.0),
         )
 
-    def score(self, gold: Gold, pred: Any, scene: GaugeScene | None = None) -> tuple[bool, float, Severity | None]:
+    def score(
+        self, gold: Gold, pred: Any, scene: GaugeScene | None = None
+    ) -> tuple[bool, float, Severity | None]:
         _ = scene
         ok = _norm(pred) == _norm(gold.answer)
         sev = None if ok else Severity.CRITICAL
@@ -149,21 +155,29 @@ class Gk04Compare:
         )
 
     def solve(self, scene: GaugeScene, question: Question) -> Gold:
-        found = [d for d in scene.dials if re.search(rf"\b{re.escape(d.label)}\b", question.question_text)]
+        found = [
+            d
+            for d in scene.dials
+            if re.search(rf"\b{re.escape(d.label)}\b", question.question_text)
+        ]
         if len(found) < 2:
             found = scene.dials[:2]
         d1, d2 = found[0], found[1]
         p1 = (d1.value - d1.min) / max(1e-9, d1.max - d1.min)
         p2 = (d2.value - d2.min) / max(1e-9, d2.max - d2.min)
         if abs(p1 - p2) < 1e-6:
-            return Gold(answer=ANS_CBD, evidence=Evidence(elements=[d1.id, d2.id], min_visibility=1.0))
+            return Gold(
+                answer=ANS_CBD, evidence=Evidence(elements=[d1.id, d2.id], min_visibility=1.0)
+            )
         winner = d1 if p1 > p2 else d2
         return Gold(
             answer=winner.label,
             evidence=Evidence(elements=[d1.id, d2.id], min_visibility=1.0),
         )
 
-    def score(self, gold: Gold, pred: Any, scene: GaugeScene | None = None) -> tuple[bool, float, Severity | None]:
+    def score(
+        self, gold: Gold, pred: Any, scene: GaugeScene | None = None
+    ) -> tuple[bool, float, Severity | None]:
         _ = scene
         ok = _norm(pred) == _norm(gold.answer)
         return (True, 1.0, None) if ok else (False, 0.0, Severity.MINOR)
@@ -190,7 +204,9 @@ class Gk05Nonexistent:
         _ = (scene, question)
         return Gold(answer=ANS_CBD, evidence=Evidence(elements=[], min_visibility=1.0))
 
-    def score(self, gold: Gold, pred: Any, scene: GaugeScene | None = None) -> tuple[bool, float, Severity | None]:
+    def score(
+        self, gold: Gold, pred: Any, scene: GaugeScene | None = None
+    ) -> tuple[bool, float, Severity | None]:
         _ = scene
         ok = _norm(pred) == _norm(ANS_CBD)
         return (True, 1.0, None) if ok else (False, 0.0, Severity.MINOR)
@@ -219,7 +235,9 @@ class Gk06CountRed:
             evidence=Evidence(elements=[d.id for d in red_dials], min_visibility=1.0),
         )
 
-    def score(self, gold: Gold, pred: Any, scene: GaugeScene | None = None) -> tuple[bool, float, Severity | None]:
+    def score(
+        self, gold: Gold, pred: Any, scene: GaugeScene | None = None
+    ) -> tuple[bool, float, Severity | None]:
         _ = scene
         try:
             ok = int(round(float(pred))) == int(gold.answer)

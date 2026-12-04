@@ -6,7 +6,7 @@ from enum import StrEnum
 from typing import Any, Literal
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from evacfactory.core.constants import ANS_CBD, ANS_NO_EXIT, DEFAULT_RES, ID_REGEX
 from evacfactory.core.version import SCHEMA_VERSION
@@ -469,14 +469,25 @@ class Item(BaseModel):
     generator_version: str = ""
     render_version: str = ""
 
+    @field_validator("skill_id", mode="before")
+    @classmethod
+    def _coerce_skill_id(cls, v: Any) -> Any:
+        if isinstance(v, str) and not isinstance(v, SkillId):
+            try:
+                return SkillId(v)
+            except ValueError:
+                return v
+        return v
+
     @model_validator(mode="after")
     def _validate_item_rules(self) -> Item:
-        # Rule 3: answer_type matches skill's declared type
-        expected_type = SKILL_ANSWER_TYPE[self.skill_id]
-        if self.answer_type != expected_type:
-            raise ValueError(
-                f"answer_type {self.answer_type} does not match {self.skill_id} ({expected_type})"
-            )
+        # Rule 3: answer_type matches skill's declared type (evac SkillId)
+        if isinstance(self.skill_id, SkillId):
+            expected_type = SKILL_ANSWER_TYPE[self.skill_id]
+            if self.answer_type != expected_type:
+                raise ValueError(
+                    f"answer_type {self.answer_type} does not match {self.skill_id} ({expected_type})"
+                )
 
         # Rule 2: options rules for choice / yes_no
         if self.answer_type in (AnswerType.CHOICE, AnswerType.YES_NO):
