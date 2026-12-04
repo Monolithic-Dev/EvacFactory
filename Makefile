@@ -1,4 +1,4 @@
-.PHONY: setup test lint demo verify generate eval probe report audit docker
+.PHONY: setup test lint web demo verify generate eval probe report audit docker
 
 SEED ?= 7
 N ?= 500
@@ -19,6 +19,9 @@ lint:
 	uv run ruff format --check .
 	uv run mypy src/evacfactory/core
 	uv run lint-imports
+
+web:
+	cd web && npm ci && npm run build
 
 demo:
 	uv run evacfactory serve --build data/samples --mode replay --port 8000

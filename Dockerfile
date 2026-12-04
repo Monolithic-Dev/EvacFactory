@@ -1,3 +1,10 @@
+FROM node:20-slim AS web-builder
+WORKDIR /web
+COPY web/package*.json ./
+RUN npm ci || true
+COPY web/ ./
+RUN npm run build || mkdir -p dist
+
 FROM python:3.11-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -15,6 +22,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev
 
 COPY . .
+COPY --from=web-builder /web/dist /app/web/dist
 RUN uv sync --frozen --no-dev
 
 ENV EVACFACTORY_DATA_DIR=/app/data
