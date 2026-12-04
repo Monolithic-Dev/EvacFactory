@@ -211,11 +211,20 @@ def audit_score_cmd(
 @app.command("export-replay")
 def export_replay_cmd(
     build: Path = typer.Option(..., "--build", help="Build directory."),
-    runs: str = typer.Option(..., "--runs", help="Comma-separated run directories."),
+    runs: str = typer.Option("", "--runs", help="Comma-separated run directories."),
     out: Path = typer.Option(Path("demo/replay/"), "--out", help="Output replay bundle dir."),
+    max_items: int = typer.Option(400, "--max-items", help="Maximum items in bundle."),
 ) -> None:
     """Export static bundle for offline demo."""
-    _not_implemented("export-replay")
+    from evacfactory.api.replay_export import export_replay
+
+    run_dirs = [Path(r.strip()) for r in runs.split(",") if r.strip()]
+    rep = export_replay(build, run_dirs, out, max_items=max_items)
+    typer.echo(
+        f"export-replay complete: {rep.n_items} items ({rep.n_groups} groups, "
+        f"{rep.total_bytes / (1024 * 1024):.2f} MB) -> {rep.out_dir}"
+    )
+    raise typer.Exit(code=EXIT_OK)
 
 
 @app.command("serve")
@@ -223,9 +232,19 @@ def serve_cmd(
     build: Path = typer.Option(Path("data/samples"), "--build", help="Build directory."),
     mode: str = typer.Option("replay", "--mode", help="API mode (live|replay)."),
     port: int = typer.Option(8000, "--port", help="HTTP port."),
+    host: str = typer.Option("0.0.0.0", "--host", help="Bind host."),
 ) -> None:
     """Run the FastAPI server (and static web if built)."""
-    _not_implemented("serve")
+    import uvicorn
+
+    from evacfactory.api.main import create_app
+
+    if mode not in ("live", "replay"):
+        typer.echo(f"Invalid mode: {mode}")
+        raise typer.Exit(code=EXIT_BAD_ARGS)
+    app_inst = create_app(build_dir=build, mode=cast(Literal["live", "replay"], mode))
+    uvicorn.run(app_inst, host=host, port=port)
+    raise typer.Exit(code=EXIT_OK)
 
 
 if __name__ == "__main__":
