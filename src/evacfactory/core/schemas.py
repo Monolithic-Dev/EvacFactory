@@ -412,7 +412,7 @@ class Difficulty(BaseModel):
 
 
 class Question(BaseModel):
-    skill_id: SkillId
+    skill_id: SkillId | str
     persona: Persona = Persona.DEFAULT
     question_text: str
     answer_type: AnswerType
@@ -444,7 +444,7 @@ class Item(BaseModel):
     base_seed: int
     index: int
     family: Family = Family.EVAC
-    skill_id: SkillId
+    skill_id: SkillId | str
     variant: Variant = Variant.ORIG
     persona: Persona = Persona.DEFAULT
     question_text: str
@@ -556,7 +556,7 @@ class Score(BaseModel):
     failure_modes: list[str] = Field(default_factory=list)
     abstained: bool = False
     confidence: float | None = None
-    skill_id: SkillId
+    skill_id: SkillId | str
     variant: Variant
     band: Band
     persona: Persona
