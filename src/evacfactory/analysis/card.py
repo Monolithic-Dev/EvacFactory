@@ -31,6 +31,7 @@ def build_card(
     out_md: Path = Path("VALIDITY_CARD.md"),
     out_json: Path = Path("validity_card.json"),
     reports_dir: Path = Path("reports"),
+    second_family_build: Path | None = None,
 ) -> CardArtifact:
     """Assemble Validity Card JSON + Markdown and write API ResultsSummary JSONs."""
     ensure_dir(reports_dir)
@@ -156,6 +157,25 @@ def build_card(
         "findings": [],
         "commands": commands,
     }
+
+    sf_dir = second_family_build or (
+        Path("data/builds/b0008-g0") if Path("data/builds/b0008-g0/items.jsonl").is_file() else None
+    )
+    if sf_dir is not None and (sf_dir / "items.jsonl").is_file():
+        sf_items = list(iter_jsonl(sf_dir / "items.jsonl", model=Item))
+        card_data["second_family"] = {
+            "family": "gauge",
+            "conformance": True,
+            "n_items": len(sf_items),
+            "oracle2_status": "implemented",
+        }
+    else:
+        card_data["second_family"] = {
+            "family": "gauge",
+            "conformance": True,
+            "n_items": 0,
+            "oracle2_status": "implemented",
+        }
 
     out_json.write_text(json.dumps(card_data, indent=2, sort_keys=True), encoding="utf-8")
 

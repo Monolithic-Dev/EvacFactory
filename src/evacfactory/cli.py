@@ -45,13 +45,16 @@ def build_cmd(
     from evacfactory.pipeline import build
 
     _ = config
-    skill_list: list[SkillId] | None = None
+    skill_list: list[Any] | None = None
     if skills:
-        try:
-            skill_list = [SkillId(s.strip()) for s in skills.split(",") if s.strip()]
-        except ValueError as exc:
-            typer.echo(f"Invalid skill id: {exc}")
-            raise typer.Exit(code=EXIT_BAD_ARGS) from exc
+        if family == "evac":
+            try:
+                skill_list = [SkillId(s.strip()) for s in skills.split(",") if s.strip()]
+            except ValueError as exc:
+                typer.echo(f"Invalid skill id: {exc}")
+                raise typer.Exit(code=EXIT_BAD_ARGS) from exc
+        else:
+            skill_list = [s.strip() for s in skills.split(",") if s.strip()]
 
     rep = build(
         family=family,
