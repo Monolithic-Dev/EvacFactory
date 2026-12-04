@@ -161,6 +161,7 @@ export interface ResultsSummary {
 
 export interface EvacApiClient {
   getHealth(): Promise<HealthResponse>;
+  listItems(filters?: { skill_id?: string; persona?: string }): Promise<PublicItem[]>;
   createScene(req: CreateSceneRequest, signal?: AbortSignal): Promise<CreateSceneResponse>;
   getItem(itemId: string, reveal?: boolean): Promise<PublicItem & { answer?: unknown }>;
   getRenderMeta(sceneId: string, variant?: string): Promise<RenderMeta>;

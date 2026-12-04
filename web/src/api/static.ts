@@ -41,6 +41,15 @@ export const staticClient: EvacApiClient = {
     commit: 'static',
   }),
 
+  listItems: async (filters?: { skill_id?: string; persona?: string }): Promise<PublicItem[]> => {
+    const idx = await getIndex();
+    return idx.items.filter(
+      (it) =>
+        (!filters?.skill_id || it.skill_id === filters.skill_id) &&
+        (!filters?.persona || it.persona === filters.persona)
+    );
+  },
+
   createScene: async (req: CreateSceneRequest): Promise<CreateSceneResponse> => {
     const idx = await getIndex();
     const groups = Object.values(idx.groups);

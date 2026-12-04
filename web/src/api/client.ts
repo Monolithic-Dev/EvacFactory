@@ -50,6 +50,13 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 export const httpClient: EvacApiClient = {
   getHealth: () => requestJson<HealthResponse>('/api/v1/health'),
+  listItems: (filters?: { skill_id?: string; persona?: string }) => {
+    const qs = new URLSearchParams();
+    if (filters?.skill_id) qs.set('skill_id', filters.skill_id);
+    if (filters?.persona) qs.set('persona', filters.persona);
+    const query = qs.toString();
+    return requestJson<PublicItem[]>(query ? `/api/v1/items?${query}` : '/api/v1/items');
+  },
   createScene: (req: CreateSceneRequest, signal?: AbortSignal) =>
     requestJson<CreateSceneResponse>('/api/v1/scenes', {
       method: 'POST',
