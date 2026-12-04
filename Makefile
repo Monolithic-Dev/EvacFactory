@@ -7,23 +7,24 @@ RUN_ID ?= r001
 BUILD_DIR ?= data/builds/b0007-t1
 
 setup:
-	uv sync --frozen
+	uv sync --frozen --extra dev
 	uv run evacfactory --help >/dev/null
 	uv run python scripts/check_env.py
 
 test:
-	uv run pytest -q -n auto
+	uv run --frozen --extra dev pytest -q -n 2
 
 lint:
-	uv run ruff check .
-	uv run ruff format --check .
-	uv run mypy src/evacfactory/core
-	uv run lint-imports
+	uv run --frozen --extra dev ruff check .
+	uv run --frozen --extra dev ruff format --check src tests scripts
+	uv run --frozen --extra dev mypy src/evacfactory/core
+	uv run --frozen --extra dev lint-imports
 
 web:
 	cd web && npm ci && npm run build
 
 demo:
+	test -f web/dist/index.html || $(MAKE) web
 	uv run evacfactory serve --build data/samples --mode replay --port 8000
 
 verify:

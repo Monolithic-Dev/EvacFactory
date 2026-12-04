@@ -10,7 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: echo "stub: fuzz (filled in Phase 4)"
+      - uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --python 3.11 --extra dev
+      - run: uv run --frozen --extra dev pytest tests/fuzz/test_generation_fuzz.py
 
   verify200:
     runs-on: ubuntu-latest
@@ -33,4 +37,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: echo "stub: docker-cleanroom (filled in Phase 11)"
+      - run: docker build -t evac-factory:nightly .
+      - run: docker run --rm evac-factory:nightly make verify SEED=7 N=8
+      - name: Check packaged replay
+        run: |
+          container=$(docker run -d -p 127.0.0.1:8000:8000 evac-factory:nightly make demo)
+          trap 'docker rm -f "$container"' EXIT
+          curl --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/

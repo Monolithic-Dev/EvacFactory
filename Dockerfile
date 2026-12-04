@@ -1,9 +1,9 @@
 FROM node:20-slim AS web-builder
 WORKDIR /web
 COPY web/package*.json ./
-RUN npm ci || true
+RUN npm ci
 COPY web/ ./
-RUN npm run build || mkdir -p dist
+RUN npm run build
 
 FROM python:3.11-slim
 
@@ -19,7 +19,7 @@ RUN pip install --no-cache-dir uv
 WORKDIR /app
 
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev --no-install-project
 
 COPY . .
 COPY --from=web-builder /web/dist /app/web/dist
