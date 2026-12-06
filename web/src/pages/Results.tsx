@@ -159,7 +159,7 @@ export function Results() {
         </div>
       )}
 
-      {gvsData.length > 0 && (
+      {gvsData.length > 0 ? (
         <div className="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-4 shadow-lg shadow-black/20 backdrop-blur">
           <h2 className="mb-3 text-sm font-semibold text-white">
             Grounded Validity, Flip Sensitivity, Distractor Stability &amp; Ablation Abstention
@@ -188,7 +188,49 @@ export function Results() {
             </ResponsiveContainer>
           </div>
         </div>
-      )}
+      ) : summary.models.length > 0 ? (
+        <div className="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-4 shadow-lg shadow-black/20 backdrop-blur">
+          <h2 className="mb-3 text-sm font-semibold text-white">
+            Model Overall Accuracy &amp; Critical Safety Error Rate
+          </h2>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={summary.models.map((m) => {
+                  const cells = summary.by_skill_band.filter((c) => c.model_id === m);
+                  const totalN = cells.reduce((s, c) => s + c.n, 0);
+                  const weightedAcc =
+                    totalN > 0 ? cells.reduce((s, c) => s + c.acc * c.n, 0) / totalN : 0;
+                  const crit = Number(
+                    (summary.safety[m] as { critical_rate?: number } | undefined)?.critical_rate ?? 0
+                  );
+                  return {
+                    model: m,
+                    accuracy: Number(weightedAcc.toFixed(3)),
+                    critical_rate: Number(crit.toFixed(3)),
+                  };
+                })}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                <XAxis dataKey="model" stroke="#94a3b8" fontSize={12} />
+                <YAxis domain={[0, 1]} stroke="#94a3b8" fontSize={12} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#0f172a',
+                    borderColor: '#334155',
+                    borderRadius: '0.75rem',
+                    color: '#f8fafc',
+                    fontSize: '12px',
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: '12px' }} />
+                <Bar dataKey="accuracy" fill="#38bdf8" name="Accuracy" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="critical_rate" fill="#fb7185" name="Critical Error Rate" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
